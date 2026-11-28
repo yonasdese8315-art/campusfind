@@ -22,6 +22,7 @@ CampusFind is a web-based system that helps students and staff report, search, t
 - **Tools:** Git, GitHub, Maven, Node.js, IntelliJ IDEA, VS Code, Postman
 
 ## Project Structure
+```
 campusfind/
 ├── database/    SQL scripts (run 01 → 07)
 ├── frontend/    Vue + Vite app
