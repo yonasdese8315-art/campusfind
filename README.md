@@ -44,7 +44,7 @@ CampusFind is a web-based Lost and Found Management System designed to help stud
 - HTML5
 - CSS3
 - JavaScript
-- Bootstrap
+-vue.js
 
 ### Backend
 - Java

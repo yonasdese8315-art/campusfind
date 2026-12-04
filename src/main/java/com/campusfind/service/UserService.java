@@ -3,6 +3,7 @@ package com.campusfind.service;
 import com.campusfind.dto.request.UpdateUserRequest;
 import com.campusfind.dto.response.UserResponse;
 import com.campusfind.entity.User;
+import com.campusfind.mapper.UserMapper;
 import com.campusfind.repository.UserRepository;
 import com.campusfind.repository.UserRoleRepository;
 import org.springframework.http.HttpStatus;
@@ -16,10 +17,14 @@ import java.util.List;
 public class UserService {
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final UserMapper userMapper;
 
-    public UserService(UserRepository userRepository, UserRoleRepository userRoleRepository) {
+    public UserService(UserRepository userRepository,
+                       UserRoleRepository userRoleRepository,
+                       UserMapper userMapper) {
         this.userRepository = userRepository;
         this.userRoleRepository = userRoleRepository;
+        this.userMapper = userMapper;
     }
 
     @Transactional(readOnly = true)
@@ -61,16 +66,7 @@ public class UserService {
                 .distinct()
                 .toList();
 
-        return new UserResponse(
-                user.getUserId(),
-                user.getFullName(),
-                user.getEmail(),
-                user.getPhone(),
-                user.getAffiliation(),
-                user.getAccountStatus(),
-                user.getCreatedAt(),
-                roles
-        );
+        return userMapper.toResponse(user, roles);
     }
 
     private String blankToNull(String value) {

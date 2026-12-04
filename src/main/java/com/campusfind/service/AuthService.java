@@ -9,6 +9,7 @@ import com.campusfind.entity.User;
 import com.campusfind.entity.UserRole;
 import com.campusfind.entity.UserRoleId;
 import com.campusfind.enums.RoleName;
+import com.campusfind.mapper.UserMapper;
 import com.campusfind.repository.RoleRepository;
 import com.campusfind.repository.UserRepository;
 import com.campusfind.repository.UserRoleRepository;
@@ -35,17 +36,20 @@ public class AuthService {
     private final UserRoleRepository userRoleRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final UserMapper userMapper;
 
     public AuthService(UserRepository userRepository,
                        RoleRepository roleRepository,
                        UserRoleRepository userRoleRepository,
                        PasswordEncoder passwordEncoder,
-                       AuthenticationManager authenticationManager) {
+                       AuthenticationManager authenticationManager,
+                       UserMapper userMapper) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userRoleRepository = userRoleRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.userMapper = userMapper;
     }
 
     @Transactional
@@ -79,7 +83,7 @@ public class AuthService {
         assignment.setRole(userRole);
         userRoleRepository.save(assignment);
 
-        return toUserResponse(user, List.of(RoleName.USER.name()));
+        return userMapper.toResponse(user, List.of(RoleName.USER.name()));
     }
 
     @Transactional(readOnly = true)
@@ -106,20 +110,7 @@ public class AuthService {
                 .distinct()
                 .toList();
 
-        return new LoginResponse("Login successful", toUserResponse(user, roles));
-    }
-
-    private UserResponse toUserResponse(User user, List<String> roles) {
-        return new UserResponse(
-                user.getUserId(),
-                user.getFullName(),
-                user.getEmail(),
-                user.getPhone(),
-                user.getAffiliation(),
-                user.getAccountStatus(),
-                user.getCreatedAt(),
-                roles
-        );
+        return new LoginResponse("Login successful", userMapper.toResponse(user, roles));
     }
 
     private String normalizeEmail(String email) {
