@@ -16,7 +16,39 @@ CampusFind is a web-based system that helps students and staff report, search, t
 **Administrators and officers:** manage users and reports, verify and approve or reject claims, record handovers, generate reports, monitor activity.
 
 ## Technology Stack
-- **Frontend:** Vue 3, Vite, Vue Router, HTML5, CSS3, JavaScript
+
+### Frontend
+- HTML5
+- CSS3
+- JavaScript
+-vue.js
+
+### Backend
+- Java
+- Spring Boot
+- Spring MVC
+- Spring Data JPA
+
+### Database
+- Microsoft SQL Server
+
+### Development Tools
+- Git
+- GitHub
+- Maven
+- VS Code
+- IntelliJ IDEA
+- Postman
+
+## System Users
+
+- Students
+- Staff Members
+- Administrators
+
+## Development Team
+
+- **Frontend:** Vue 3, Vite, HTML5, CSS3, JavaScript
 - **Backend:** Java, Spring Boot, Spring MVC, Spring Data JPA
 - **Database:** Microsoft SQL Server
 - **Tools:** Git, GitHub, Maven, Node.js, IntelliJ IDEA, VS Code, Postman
