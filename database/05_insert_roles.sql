@@ -1,3 +1,6 @@
+USE campusfind;
+GO
+
 INSERT INTO dbo.ROLES (role_name, description)
 SELECT seed.role_name, seed.description
 FROM (VALUES

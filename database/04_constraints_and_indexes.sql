@@ -1,47 +1,33 @@
+USE campusfind;
+GO
+
 ALTER TABLE dbo.USERS
-    ADD CONSTRAINT CK_USERS_AFFILIATION
-    CHECK (affiliation IS NULL OR affiliation IN ('STUDENT', 'STAFF', 'EXTERNAL'));
+    ADD CONSTRAINT CK_USERS_USER_TYPE
+    CHECK (user_type IN ('STUDENT', 'STAFF', 'GUEST', 'EXTERNAL'));
 
 ALTER TABLE dbo.USERS
     ADD CONSTRAINT CK_USERS_ACCOUNT_STATUS
-    CHECK (account_status IN ('ACTIVE', 'SUSPENDED', 'DISABLED'));
+    CHECK (account_status IN ('ACTIVE', 'INACTIVE', 'SUSPENDED'));
 
 ALTER TABLE dbo.ITEM_REPORTS
     ADD CONSTRAINT CK_ITEM_REPORTS_TYPE
     CHECK (report_type IN ('LOST', 'FOUND'));
 
 ALTER TABLE dbo.ITEM_REPORTS
-    ADD CONSTRAINT CK_ITEM_REPORTS_REVIEW_STATUS
-    CHECK (review_status IN ('PENDING_REVIEW', 'APPROVED', 'REJECTED'));
-
-ALTER TABLE dbo.ITEM_REPORTS
-    ADD CONSTRAINT CK_ITEM_REPORTS_ITEM_STATUS
-    CHECK (
-        (report_type = 'LOST' AND item_status IS NULL)
-        OR
-        (report_type = 'FOUND' AND item_status IS NOT NULL AND item_status IN
-            ('AWAITING_HANDOVER', 'IN_OFFICE', 'RETURNED', 'CLOSED'))
-    );
+    ADD CONSTRAINT CK_ITEM_REPORTS_STATUS
+    CHECK (status IN ('LOST', 'FOUND', 'CLAIMED', 'RETURNED', 'CLOSED'));
 
 ALTER TABLE dbo.CLAIMS
     ADD CONSTRAINT CK_CLAIMS_STATUS
-    CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'));
+    CHECK (claim_status IN ('PENDING', 'APPROVED', 'REJECTED'));
 
-ALTER TABLE dbo.ITEM_HANDOVERS
-    ADD CONSTRAINT CK_ITEM_HANDOVERS_TYPE
-    CHECK (handover_type IN ('RECEIVED', 'RELEASED'));
+ALTER TABLE dbo.ITEM_MATCHES
+    ADD CONSTRAINT CK_ITEM_MATCHES_STATUS
+    CHECK (match_status IN ('SUGGESTED', 'CONFIRMED', 'DISMISSED'));
 
-ALTER TABLE dbo.ITEM_HANDOVERS
-    ADD CONSTRAINT CK_ITEM_HANDOVERS_CLAIM_RULE
-    CHECK (
-        (handover_type = 'RECEIVED' AND claim_id IS NULL)
-        OR
-        (handover_type = 'RELEASED' AND claim_id IS NOT NULL)
-    );
-
-ALTER TABLE dbo.ITEM_HANDOVERS
-    ADD CONSTRAINT CK_ITEM_HANDOVERS_RELEASE_IDENTITY
-    CHECK (handover_type <> 'RELEASED' OR identity_verified = 1);
+ALTER TABLE dbo.ITEM_MATCHES
+    ADD CONSTRAINT CK_ITEM_MATCHES_DISTINCT_REPORTS
+    CHECK (lost_report_id <> found_report_id);
 
 CREATE UNIQUE INDEX UX_ROLES_role_name
     ON dbo.ROLES (role_name);
@@ -52,37 +38,37 @@ CREATE UNIQUE INDEX UX_USERS_email
 CREATE UNIQUE INDEX UX_CATEGORIES_category_name
     ON dbo.CATEGORIES (category_name);
 
-CREATE UNIQUE INDEX UX_ITEM_REPORTS_reference_code
-    ON dbo.ITEM_REPORTS (reference_code)
-    WHERE reference_code IS NOT NULL;
+CREATE UNIQUE INDEX UX_ITEM_HANDOVERS_claim_id
+    ON dbo.ITEM_HANDOVERS (claim_id);
 
 CREATE UNIQUE INDEX UX_CLAIMS_one_approved_per_report
     ON dbo.CLAIMS (report_id)
-    WHERE status = 'APPROVED';
+    WHERE claim_status = 'APPROVED';
 
-CREATE UNIQUE INDEX UX_CLAIMS_one_active_per_claimant
-    ON dbo.CLAIMS (report_id, claimant_id)
-    WHERE status IN ('PENDING', 'APPROVED');
+CREATE UNIQUE INDEX UX_CLAIMS_one_pending_per_claimant
+    ON dbo.CLAIMS (report_id, claimant_user_id)
+    WHERE claim_status = 'PENDING';
 
-CREATE UNIQUE INDEX UX_ITEM_HANDOVERS_one_release_per_claim
-    ON dbo.ITEM_HANDOVERS (claim_id)
-    WHERE handover_type = 'RELEASED';
+CREATE UNIQUE INDEX UX_ITEM_MATCHES_pair
+    ON dbo.ITEM_MATCHES (lost_report_id, found_report_id);
 
-CREATE INDEX IX_ITEM_REPORTS_public_search
-    ON dbo.ITEM_REPORTS (report_type, review_status, item_status, category_id, incident_date);
+CREATE INDEX IX_ITEM_REPORTS_search
+    ON dbo.ITEM_REPORTS (report_type, status, category_id, incident_date);
 
 CREATE INDEX IX_CLAIMS_claimant_status
-    ON dbo.CLAIMS (claimant_id, status, created_at);
+    ON dbo.CLAIMS (claimant_user_id, claim_status, created_at);
 
-CREATE INDEX IX_ITEM_HANDOVERS_report_date
-    ON dbo.ITEM_HANDOVERS (report_id, handover_date);
+CREATE INDEX IX_NOTIFICATIONS_user_read
+    ON dbo.NOTIFICATIONS (user_id, is_read, created_at);
 
-CREATE INDEX IX_ADMIN_LOGS_actor_date
-    ON dbo.ADMIN_LOGS (actor_user_id, created_at);
+CREATE INDEX IX_ITEM_STATUS_HISTORY_report_date
+    ON dbo.ITEM_STATUS_HISTORY (report_id, changed_at);
 
+CREATE INDEX IX_AUDIT_LOGS_actor_date
+    ON dbo.AUDIT_LOGS (actor_user_id, created_at);
 GO
 
-CREATE OR ALTER TRIGGER dbo.TR_CLAIMS_REQUIRE_APPROVED_FOUND_REPORT
+CREATE OR ALTER TRIGGER dbo.TR_CLAIMS_REQUIRE_FOUND_REPORT
 ON dbo.CLAIMS
 AFTER INSERT, UPDATE
 AS
@@ -94,35 +80,14 @@ BEGIN
         FROM inserted AS i
         INNER JOIN dbo.ITEM_REPORTS AS r ON r.report_id = i.report_id
         WHERE r.report_type <> 'FOUND'
-           OR r.review_status <> 'APPROVED'
     )
     BEGIN
-        THROW 51000, 'A claim must reference an approved FOUND report.', 1;
+        THROW 51000, 'A claim must reference a FOUND item report.', 1;
     END;
 END;
 GO
 
-CREATE OR ALTER TRIGGER dbo.TR_ITEM_REPORTS_PRESERVE_CLAIM_ELIGIBILITY
-ON dbo.ITEM_REPORTS
-AFTER UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    IF EXISTS (
-        SELECT 1
-        FROM inserted AS i
-        INNER JOIN dbo.CLAIMS AS c ON c.report_id = i.report_id
-        WHERE (i.report_type <> 'FOUND' OR i.review_status <> 'APPROVED')
-          AND c.status IN ('PENDING', 'APPROVED')
-    )
-    BEGIN
-        THROW 51003, 'Cancel active claims before changing a report from approved FOUND status.', 1;
-    END;
-END;
-GO
-
-CREATE OR ALTER TRIGGER dbo.TR_ITEM_HANDOVERS_VALIDATE_RELEASE
+CREATE OR ALTER TRIGGER dbo.TR_ITEM_HANDOVERS_REQUIRE_APPROVED_CLAIM
 ON dbo.ITEM_HANDOVERS
 AFTER INSERT, UPDATE
 AS
@@ -132,32 +97,16 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM inserted AS i
-        LEFT JOIN dbo.CLAIMS AS c ON c.claim_id = i.claim_id
-        LEFT JOIN dbo.ITEM_REPORTS AS r ON r.report_id = i.report_id
-        WHERE i.handover_type = 'RELEASED'
-          AND (
-              c.claim_id IS NULL
-              OR c.status <> 'APPROVED'
-              OR c.report_id <> i.report_id
-              OR r.report_id IS NULL
-              OR r.report_type <> 'FOUND'
-              OR r.item_status <> 'IN_OFFICE'
-          )
-    )
-    OR EXISTS (
-        SELECT 1
-        FROM inserted AS i
-        INNER JOIN dbo.ITEM_REPORTS AS r ON r.report_id = i.report_id
-        WHERE i.handover_type = 'RECEIVED'
-          AND r.report_type <> 'FOUND'
+        INNER JOIN dbo.CLAIMS AS c ON c.claim_id = i.claim_id
+        WHERE c.claim_status <> 'APPROVED'
     )
     BEGIN
-        THROW 51001, 'A handover must match a FOUND report; releases require an approved claim and an item in the office.', 1;
+        THROW 51001, 'Only an approved claim can result in an item handover.', 1;
     END;
 END;
 GO
 
-CREATE OR ALTER TRIGGER dbo.TR_CLAIMS_PRESERVE_RELEASE_APPROVAL
+CREATE OR ALTER TRIGGER dbo.TR_CLAIMS_PRESERVE_HANDOVER_APPROVAL
 ON dbo.CLAIMS
 AFTER UPDATE
 AS
@@ -167,14 +116,11 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM inserted AS i
-        INNER JOIN dbo.ITEM_HANDOVERS AS h
-            ON h.claim_id = i.claim_id
-           AND h.handover_type = 'RELEASED'
-        WHERE i.status <> 'APPROVED'
-           OR i.report_id <> h.report_id
+        INNER JOIN dbo.ITEM_HANDOVERS AS h ON h.claim_id = i.claim_id
+        WHERE i.claim_status <> 'APPROVED'
     )
     BEGIN
-        THROW 51002, 'A released claim must remain approved and linked to the same report.', 1;
+        THROW 51002, 'A claim with a recorded handover must remain APPROVED.', 1;
     END;
 END;
 GO

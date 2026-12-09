@@ -1,3 +1,6 @@
+USE campusfind;
+GO
+
 INSERT INTO dbo.CATEGORIES (category_name, description)
 SELECT seed.category_name, seed.description
 FROM (VALUES
