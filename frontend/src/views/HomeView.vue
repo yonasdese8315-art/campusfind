@@ -1,4 +1,3 @@
-```vue
 <template>
   <div class="home-page">
     <section class="hero">

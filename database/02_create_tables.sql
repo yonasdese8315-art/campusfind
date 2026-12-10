@@ -1,3 +1,6 @@
+USE campusfind;
+GO
+
 CREATE TABLE dbo.ROLES (
     role_id INT IDENTITY(1,1) NOT NULL,
     role_name VARCHAR(50) NOT NULL,
@@ -11,12 +14,15 @@ CREATE TABLE dbo.USERS (
     email VARCHAR(254) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     phone VARCHAR(20) NULL,
-    affiliation VARCHAR(20) NULL,
-    account_status VARCHAR(10) NOT NULL
+    user_type VARCHAR(20) NOT NULL,
+    account_status VARCHAR(20) NOT NULL
         CONSTRAINT DF_USERS_account_status DEFAULT ('ACTIVE'),
+    email_verified BIT NOT NULL
+        CONSTRAINT DF_USERS_email_verified DEFAULT (0),
+    phone_verified BIT NOT NULL
+        CONSTRAINT DF_USERS_phone_verified DEFAULT (0),
     created_at DATETIME2(0) NOT NULL
         CONSTRAINT DF_USERS_created_at DEFAULT (SYSUTCDATETIME()),
-    updated_at DATETIME2(0) NULL,
     CONSTRAINT PK_USERS PRIMARY KEY (user_id)
 );
 
@@ -35,71 +41,111 @@ CREATE TABLE dbo.CATEGORIES (
     CONSTRAINT PK_CATEGORIES PRIMARY KEY (category_id)
 );
 
+CREATE TABLE dbo.LOCATIONS (
+    location_id INT IDENTITY(1,1) NOT NULL,
+    building_name VARCHAR(100) NOT NULL,
+    room_number VARCHAR(50) NULL,
+    description VARCHAR(255) NULL,
+    CONSTRAINT PK_LOCATIONS PRIMARY KEY (location_id)
+);
+
 CREATE TABLE dbo.ITEM_REPORTS (
     report_id INT IDENTITY(1,1) NOT NULL,
-    reference_code VARCHAR(20) NULL,
-    created_by_user_id INT NULL,
-    found_by_user_id INT NULL,
+    user_id INT NOT NULL,
     category_id INT NOT NULL,
-    item_name VARCHAR(100) NOT NULL,
-    general_description VARCHAR(500) NOT NULL,
-    private_details VARCHAR(500) NULL,
-    location VARCHAR(200) NOT NULL,
-    incident_date DATETIME2(0) NOT NULL,
-    photo_path VARCHAR(255) NULL,
+    location_id INT NULL,
+    item_name VARCHAR(120) NOT NULL,
+    description VARCHAR(1000) NOT NULL,
     report_type VARCHAR(10) NOT NULL,
-    review_status VARCHAR(20) NOT NULL
-        CONSTRAINT DF_ITEM_REPORTS_review_status DEFAULT ('PENDING_REVIEW'),
-    item_status VARCHAR(20) NULL,
-    finder_contact VARCHAR(100) NULL,
-    is_anonymous BIT NOT NULL
-        CONSTRAINT DF_ITEM_REPORTS_is_anonymous DEFAULT (0),
+    status VARCHAR(20) NOT NULL,
+    incident_date DATE NOT NULL,
     created_at DATETIME2(0) NOT NULL
         CONSTRAINT DF_ITEM_REPORTS_created_at DEFAULT (SYSUTCDATETIME()),
     updated_at DATETIME2(0) NULL,
     CONSTRAINT PK_ITEM_REPORTS PRIMARY KEY (report_id)
 );
 
+CREATE TABLE dbo.ITEM_IMAGES (
+    image_id INT IDENTITY(1,1) NOT NULL,
+    report_id INT NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    uploaded_at DATETIME2(0) NOT NULL
+        CONSTRAINT DF_ITEM_IMAGES_uploaded_at DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_ITEM_IMAGES PRIMARY KEY (image_id)
+);
+
 CREATE TABLE dbo.CLAIMS (
     claim_id INT IDENTITY(1,1) NOT NULL,
     report_id INT NOT NULL,
-    claimant_id INT NOT NULL,
-    verification_answer VARCHAR(500) NOT NULL,
-    proof_file_path VARCHAR(255) NULL,
-    status VARCHAR(10) NOT NULL
-        CONSTRAINT DF_CLAIMS_status DEFAULT ('PENDING'),
+    claimant_user_id INT NOT NULL,
     reviewed_by_user_id INT NULL,
-    review_note VARCHAR(500) NULL,
+    proof_description VARCHAR(1000) NOT NULL,
+    proof_file_path VARCHAR(255) NULL,
+    claim_status VARCHAR(20) NOT NULL
+        CONSTRAINT DF_CLAIMS_claim_status DEFAULT ('PENDING'),
+    verification_note VARCHAR(500) NULL,
     created_at DATETIME2(0) NOT NULL
         CONSTRAINT DF_CLAIMS_created_at DEFAULT (SYSUTCDATETIME()),
     reviewed_at DATETIME2(0) NULL,
     CONSTRAINT PK_CLAIMS PRIMARY KEY (claim_id)
 );
 
+CREATE TABLE dbo.NOTIFICATIONS (
+    notification_id INT IDENTITY(1,1) NOT NULL,
+    user_id INT NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    notification_type VARCHAR(50) NOT NULL,
+    is_read BIT NOT NULL
+        CONSTRAINT DF_NOTIFICATIONS_is_read DEFAULT (0),
+    created_at DATETIME2(0) NOT NULL
+        CONSTRAINT DF_NOTIFICATIONS_created_at DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_NOTIFICATIONS PRIMARY KEY (notification_id)
+);
+
 CREATE TABLE dbo.ITEM_HANDOVERS (
     handover_id INT IDENTITY(1,1) NOT NULL,
-    report_id INT NOT NULL,
-    claim_id INT NULL,
-    officer_id INT NOT NULL,
-    handover_type VARCHAR(10) NOT NULL,
-    giver_name VARCHAR(100) NOT NULL,
-    recipient_name VARCHAR(100) NOT NULL,
-    identity_verified BIT NOT NULL
-        CONSTRAINT DF_ITEM_HANDOVERS_identity_verified DEFAULT (0),
+    claim_id INT NOT NULL,
+    officer_user_id INT NOT NULL,
+    location_id INT NULL,
     handover_date DATETIME2(0) NOT NULL
         CONSTRAINT DF_ITEM_HANDOVERS_handover_date DEFAULT (SYSUTCDATETIME()),
-    notes VARCHAR(255) NULL,
+    handover_note VARCHAR(500) NULL,
     CONSTRAINT PK_ITEM_HANDOVERS PRIMARY KEY (handover_id)
 );
 
-CREATE TABLE dbo.ADMIN_LOGS (
+CREATE TABLE dbo.ITEM_STATUS_HISTORY (
+    history_id INT IDENTITY(1,1) NOT NULL,
+    report_id INT NOT NULL,
+    changed_by_user_id INT NOT NULL,
+    old_status VARCHAR(20) NULL,
+    new_status VARCHAR(20) NOT NULL,
+    change_reason VARCHAR(500) NULL,
+    changed_at DATETIME2(0) NOT NULL
+        CONSTRAINT DF_ITEM_STATUS_HISTORY_changed_at DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_ITEM_STATUS_HISTORY PRIMARY KEY (history_id)
+);
+
+CREATE TABLE dbo.ITEM_MATCHES (
+    match_id INT IDENTITY(1,1) NOT NULL,
+    lost_report_id INT NOT NULL,
+    found_report_id INT NOT NULL,
+    match_status VARCHAR(20) NOT NULL
+        CONSTRAINT DF_ITEM_MATCHES_match_status DEFAULT ('SUGGESTED'),
+    match_score DECIMAL(5,2) NULL,
+    created_at DATETIME2(0) NOT NULL
+        CONSTRAINT DF_ITEM_MATCHES_created_at DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_ITEM_MATCHES PRIMARY KEY (match_id)
+);
+
+CREATE TABLE dbo.AUDIT_LOGS (
     log_id INT IDENTITY(1,1) NOT NULL,
     actor_user_id INT NOT NULL,
+    action VARCHAR(50) NOT NULL,
     target_user_id INT NULL,
     report_id INT NULL,
-    action VARCHAR(50) NOT NULL,
     details VARCHAR(500) NULL,
     created_at DATETIME2(0) NOT NULL
-        CONSTRAINT DF_ADMIN_LOGS_created_at DEFAULT (SYSUTCDATETIME()),
-    CONSTRAINT PK_ADMIN_LOGS PRIMARY KEY (log_id)
+        CONSTRAINT DF_AUDIT_LOGS_created_at DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT PK_AUDIT_LOGS PRIMARY KEY (log_id)
 );

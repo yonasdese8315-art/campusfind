@@ -1,12 +1,14 @@
 package com.campusfind.security;
 
-import com.campusfind.entity.User;
+import com.campusfind.user.entity.AccountStatus;
+import com.campusfind.user.entity.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class CustomUserDetails implements UserDetails {
     private final User user;
@@ -17,11 +19,15 @@ public class CustomUserDetails implements UserDetails {
         this.authorities = roles.stream()
                 .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role)
                 .map(SimpleGrantedAuthority::new)
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public User getUser() {
         return user;
+    }
+
+    public Integer getUserId() {
+        return user.getUserId();
     }
 
     @Override
@@ -46,7 +52,7 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-        return !"LOCKED".equalsIgnoreCase(user.getAccountStatus());
+        return user.getAccountStatus() != AccountStatus.SUSPENDED;
     }
 
     @Override
@@ -56,6 +62,6 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return "ACTIVE".equalsIgnoreCase(user.getAccountStatus());
+        return user.getAccountStatus() == AccountStatus.ACTIVE;
     }
 }

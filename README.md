@@ -2,7 +2,7 @@
 
 CampusFind is a web-based system that helps students and staff report, search, track, and recover lost items on the university campus.
 
-> **Find it. Report it. Reclaim it.**
+CampusFind is a web-based Lost and Found Management System designed to help students, staff, registered guests, and community members report, search, track, claim, and recover lost items within the university campus.
 
 ## Objectives
 - Provide one central platform for reporting lost items.
@@ -13,82 +13,60 @@ CampusFind is a web-based system that helps students and staff report, search, t
 ## Features
 **Users:** register and log in, report lost or found items, search and filter, submit ownership claims, track claim status, manage profile.
 
-**Administrators and officers:** manage users and reports, verify and approve or reject claims, record handovers, generate reports, monitor activity.
+## Architecture (Package-by-Feature)
+
+Backend source lives under `src/main/java/com/campusfind/`:
+
+- `config/` — Spring Security, CORS, and startup role seeding (`DataInitializer`)
+- `common/` — shared `ApiResponse`, exception types, `GlobalExceptionHandler`, input normalizer, and root health controller
+- `auth/` — registration, login, logout, and auth DTOs
+- `user/` — `USERS`, `ROLES`, `USER_ROLES`, user profile (`/api/users/me`), and admin user/role management (`/api/admin/users/**`)
+- `security/` — `JwtService`, `JwtAuthenticationFilter`, `CustomUserDetails`, `CustomUserDetailsService`, `PasswordConfig`
+- `audit/` — `AUDIT_LOGS` entity, service, repository, and `/api/admin/audit-logs`
+- Feature folder placeholders for Member 3 & Member 5: `category/`, `location/`, `item/`, `image/`, `matching/`, `history/`, `claim/`, `handover/`, `notification/`
+
+Additional project documentation is in `docs/`.
 
 ## Technology Stack
 
-### Frontend
-- HTML5
-- CSS3
-- JavaScript
--vue.js
+- **Frontend:** Vue 3, Vite, Axios
+- **Backend:** Java 25, Spring Boot 3.5, Spring Security (JWT + BCrypt), Spring Data JPA
+- **Database:** Microsoft SQL Server (13 entities)
+- **Development Tools:** Git, GitHub, Maven, IntelliJ IDEA, VS Code, Postman
 
-### Backend
-- Java
-- Spring Boot
-- Spring MVC
-- Spring Data JPA
+## Running and testing the backend locally
 
-### Database
-- Microsoft SQL Server
+### Prerequisites
 
-### Development Tools
-- Git
-- GitHub
-- Maven
-- VS Code
-- IntelliJ IDEA
-- Postman
+- JDK 25 and Maven.
+- A running SQL Server instance reachable at `localhost:1433` over TCP/IP.
+- Run `database/01_create_database.sql` through `database/07_sample_data.sql` in order in SQL Server Management Studio.
+- If migrating from an older `campusfind` schema (`affiliation` / `DISABLED`), run `database/08_reconcile_users_schema.sql` first (back up existing data beforehand).
+- The Windows account running the backend must have access to the `campusfind` database (Integrated Authentication).
 
-## System Users
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.jvmArguments=-Djava.library.path=lib"
+```
 
-- Students
-- Staff Members
-- Administrators
+To run backend unit and security tests:
+
+```powershell
+mvn test
+```
+
+### Postman smoke test
+
+Import `postman/CampusFind Local.postman_collection.json` into Postman and run its requests in order. Login returns a JWT (`data.token`) used via `Authorization: Bearer {{authToken}}` (and also preserves session context for cookie clients).
 
 ## Development Team
 
-- **Frontend:** Vue 3, Vite, HTML5, CSS3, JavaScript
-- **Backend:** Java, Spring Boot, Spring MVC, Spring Data JPA
-- **Database:** Microsoft SQL Server
-- **Tools:** Git, GitHub, Maven, Node.js, IntelliJ IDEA, VS Code, Postman
-
-## Project Structure
-```
-campusfind/
-├── database/    SQL scripts (run 01 → 07)
-├── frontend/    Vue + Vite app
-├── lib/         SQL Server authentication DLL
-├── uploads/     Item photos and claim proofs
-├── src/         Spring Boot backend (com.campusfind)
-└── pom.xml
-```
-
-## Getting Started
-1. Run the scripts in `database/` in order (01 to 07) in SSMS.
-2. Set your SQL Server details in `src/main/resources/application.properties`.
-3. Run `CampusFindApplication` in IntelliJ (backend on port 8080).
-4. Start the frontend:
-   ```
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   The app opens at http://localhost:5173
-
-## Status
-Under development. Folder structure, database, and basic frontend and backend setup are done. Register, login, items, and claims are in progress.
-
-## Team
-| No. | Name | Student ID |
-|---|---|---|
-| 1 | Yonas Dessie | BDU1602845 |
-| 2 | Biruk Endegena | BDU1601150 |
-| 3 | Addisu Aschale | BDU1600835 |
-| 4 | Amanuel Assefa | BDU1600906 |
-| 5 | Eyob Assefa | BDU1601454 |
-
-**Course:** Advanced Programming | **Academic Year:** 2026/2027
+| No. | Name | Student ID | Role |
+|---|---|---|---|
+| 1 | Yonas Dessie | BDU1602845 | Backend: Auth, User Management, Security & Audit Logs |
+| 2 | Biruk Endegena | BDU1601150 | Frontend: User Interface |
+| 3 | Addisu Aschale | BDU1600835 | Backend: Item Management, Categories, Locations, Images & Matching |
+| 4 | Amanuel Assefa | BDU1600906 | Frontend: User Interface |
+| 5 | Eyob Assefa | BDU1601454 | Backend: Claims, Handovers & Notifications |
 
 ## License
 MIT License
