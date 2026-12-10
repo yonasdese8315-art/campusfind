@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/api/admin/users/{{testUserId}}/verification"
+method: PUT
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "emailVerified": true,
+      "phoneVerified": true
+    }
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('adminToken') || !pm.collectionVariables.get('testUserId')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Update verification flags', function () {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().data.emailVerified).to.eql(true);
+          pm.expect(pm.response.json().data.phoneVerified).to.eql(true);
+      });
+    language: text/javascript
+order: 8000

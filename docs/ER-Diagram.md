@@ -24,4 +24,5 @@ erDiagram
     USERS ||--o{ AUDIT_LOGS : performs
     USERS ||--o{ AUDIT_LOGS : target_user
     ITEM_REPORTS ||--o{ AUDIT_LOGS : concerns
+
 ```

@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/admin/users"
+method: GET
+headers:
+  Authorization: Bearer {{authToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('USER role is forbidden from admin API', function () {
+          pm.response.to.have.status(403);
+      });
+    language: text/javascript
+order: 1000

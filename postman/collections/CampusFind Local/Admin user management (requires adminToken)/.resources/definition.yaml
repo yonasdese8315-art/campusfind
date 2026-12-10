@@ -1,0 +1,3 @@
+$kind: collection
+description: Optional checks. Set collection variable adminToken to a valid ADMIN JWT before running these requests. Requests skip while it is empty.
+order: 6000

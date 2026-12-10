@@ -1,0 +1,27 @@
+$kind: collection
+description: Local backend smoke test using JWT {{bearer_token_0b1z}} and session cookie compatibility.
+variables:
+  - key: baseUrl
+    value: http://localhost:8080
+    disabled: false
+  - key: testEmail
+    value: ""
+    disabled: false
+  - key: testPassword
+    value: ""
+    disabled: false
+  - key: authToken
+    secret: true
+    disabled: false
+  - key: testUserId
+    value: ""
+    disabled: false
+  - key: adminToken
+    value: ""
+    disabled: false
+  - key: newTestPassword
+    value: ""
+    disabled: false
+  - key: bearer_token_0b1z
+    secret: true
+    disabled: false
