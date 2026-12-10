@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/me"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{authToken}}
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Postman Test User Updated",
+      "email": "{{testEmail}}",
+      "phone": "+251911000001",
+      "userType": "STAFF",
+      "roles": [
+        "ADMIN"
+      ],
+      "accountStatus": "SUSPENDED"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Profile update succeeds and preserves protected fields', function () {
+          pm.response.to.have.status(200);
+          const data = pm.response.json().data;
+          pm.expect(data.fullName).to.eql('Postman Test User Updated');
+          pm.expect(data.userType).to.eql('STAFF');
+          pm.expect(data.roles).to.eql(['USER']);
+          pm.expect(data.accountStatus).to.eql('ACTIVE');
+          pm.expect(data).not.to.have.property('passwordHash');
+      });
+    language: text/javascript
+order: 2000

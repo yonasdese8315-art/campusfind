@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/me"
+method: GET
+headers:
+  Authorization: Bearer {{authToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Updated profile is persisted', function () {
+          pm.response.to.have.status(200);
+          const data = pm.response.json().data;
+          pm.expect(data.fullName).to.eql('Postman Test User Updated');
+          pm.expect(data.phone).to.eql('+251911000001');
+          pm.expect(data.emailVerified).to.eql(false);
+          pm.expect(data.phoneVerified).to.eql(false);
+      });
+    language: text/javascript
+order: 3000
