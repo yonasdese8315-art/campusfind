@@ -1,0 +1,32 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "Postman Test User",
+      "email": "{{testEmail}}",
+      "password": "{{testPassword}}",
+      "phone": "+251911000000",
+      "userType": "STUDENT"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('testEmail', pm.variables.replaceIn('campusfind-{{$guid}}@example.com'));
+      pm.collectionVariables.set('testPassword', 'CampusFind-Test-2026!');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Registration returns 201 and only USER role', function () {
+          pm.response.to.have.status(201);
+          const data = pm.response.json().data;
+          pm.expect(data.roles).to.eql(['USER']);
+          pm.expect(data).not.to.have.property('passwordHash');
+          pm.collectionVariables.set('testUserId', String(data.userId));
+      });
+    language: text/javascript
+order: 2000

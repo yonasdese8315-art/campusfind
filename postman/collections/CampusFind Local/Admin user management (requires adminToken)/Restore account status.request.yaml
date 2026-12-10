@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/api/admin/users/{{testUserId}}/status"
+method: PUT
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "accountStatus": "ACTIVE"
+    }
+scripts:
+  - type: beforeRequest
+    code: if (!pm.collectionVariables.get('adminToken') || !pm.collectionVariables.get('testUserId')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Restore account status', function () {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json().data.accountStatus).to.eql('ACTIVE');
+      });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Run after registration and login. Admin requests are skipped until adminToken is set to a valid ADMIN JWT.
+order: 5000

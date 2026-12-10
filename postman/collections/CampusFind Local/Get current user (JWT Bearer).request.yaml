@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/users/me"
+method: GET
+headers:
+  Authorization: Bearer {{authToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Authenticated profile returns 200', function () {
+          pm.response.to.have.status(200);
+      });
+    language: text/javascript
+order: 4000
