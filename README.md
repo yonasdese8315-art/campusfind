@@ -1,12 +1,17 @@
-# CampusFind
+# CampusFind – University Lost and Found Management System
 
-## University Lost and Found Management System
+CampusFind is a web-based system that helps students and staff report, search, track, and recover lost items on the university campus.
 
 CampusFind is a web-based Lost and Found Management System designed to help students, staff, registered guests, and community members report, search, track, claim, and recover lost items within the university campus.
 
-### Motto
+## Objectives
+- Provide one central platform for reporting lost items.
+- Let users report found items.
+- Make searching and tracking items simple.
+- Improve item recovery and keep secure records.
 
-**Find it. Report it. Reclaim it.**
+## Features
+**Users:** register and log in, report lost or found items, search and filter, submit ownership claims, track claim status, manage profile.
 
 ## Architecture (Package-by-Feature)
 
@@ -64,5 +69,4 @@ Import `postman/CampusFind Local.postman_collection.json` into Postman and run i
 | 5 | Eyob Assefa | BDU1601454 | Backend: Claims, Handovers & Notifications |
 
 ## License
-
 MIT License
