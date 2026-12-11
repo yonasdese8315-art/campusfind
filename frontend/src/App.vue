@@ -1,21 +1,17 @@
 <template>
-  <div id="app">
-    <header>
-      <h1>CampusFind</h1>
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/login">Login</RouterLink>
-        <RouterLink to="/register">Register</RouterLink>
-      </nav>
-    </header>
-
-    <main>
-      <RouterView />
-    </main>
-  </div>
+  <RouterView />
 </template>
 
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { onMounted } from 'vue'
+import { RouterView } from 'vue-router'
+import { useAuthStore } from './stores/auth'
+
+const auth = useAuthStore()
+
+onMounted(() => {
+  if (auth.token.value && !auth.initialized.value) {
+    auth.initialize()
+  }
+})
 </script>
