@@ -5,9 +5,11 @@ import com.campusfind.user.entity.UserType;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 public record UserResponse(
         Integer userId,
+        UUID publicId,
         String fullName,
         String email,
         String phone,

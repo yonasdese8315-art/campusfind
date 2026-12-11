@@ -299,6 +299,7 @@ class SecurityWebMvcTest {
     private UserResponse sampleUserResponse(Integer userId, String email, List<String> roles) {
         return new UserResponse(
                 userId,
+                java.util.UUID.randomUUID(),
                 "Sample User",
                 email,
                 "0911000000",

@@ -69,6 +69,7 @@ public class AuditLogServiceImpl implements AuditLogService {
                 .filter(entry -> actorUserId == null || entry.getActor().getUserId().equals(actorUserId))
                 .map(entry -> new AuditLogResponse(
                         entry.getLogId(),
+                        entry.getPublicId(),
                         entry.getActor().getUserId(),
                         entry.getActor().getEmail(),
                         entry.getAction(),

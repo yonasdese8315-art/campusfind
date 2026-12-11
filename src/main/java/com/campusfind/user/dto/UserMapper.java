@@ -10,6 +10,7 @@ public class UserMapper {
     public UserResponse toResponse(User user, List<String> roles) {
         return new UserResponse(
                 user.getUserId(),
+                user.getPublicId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getPhone(),
