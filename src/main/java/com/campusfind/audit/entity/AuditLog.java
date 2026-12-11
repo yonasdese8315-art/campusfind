@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 @Entity
 @Table(name = "AUDIT_LOGS", schema = "dbo")
@@ -22,6 +23,9 @@ public class AuditLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "log_id")
     private Integer logId;
+
+    @Column(name = "public_id", nullable = false, unique = true, updatable = false)
+    private UUID publicId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "actor_user_id", nullable = false)
@@ -45,12 +49,14 @@ public class AuditLog {
 
     @PrePersist
     void setCreatedAt() {
+        if (publicId == null) publicId = UUID.randomUUID();
         if (createdAt == null) {
             createdAt = LocalDateTime.now(ZoneOffset.UTC);
         }
     }
 
     public Integer getLogId() { return logId; }
+    public UUID getPublicId() { return publicId; }
     public void setLogId(Integer logId) { this.logId = logId; }
     public User getActor() { return actor; }
     public void setActor(User actor) { this.actor = actor; }

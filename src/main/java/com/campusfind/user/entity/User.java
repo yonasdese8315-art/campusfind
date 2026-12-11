@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 @Entity
 @Table(name = "USERS", schema = "dbo")
@@ -20,6 +21,9 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id")
     private Integer userId;
+
+    @Column(name = "public_id", nullable = false, unique = true, updatable = false)
+    private UUID publicId;
 
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
@@ -52,12 +56,14 @@ public class User {
 
     @PrePersist
     void setCreatedAt() {
+        if (publicId == null) publicId = UUID.randomUUID();
         if (createdAt == null) {
             createdAt = LocalDateTime.now(ZoneOffset.UTC);
         }
     }
 
     public Integer getUserId() { return userId; }
+    public UUID getPublicId() { return publicId; }
     public void setUserId(Integer userId) { this.userId = userId; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

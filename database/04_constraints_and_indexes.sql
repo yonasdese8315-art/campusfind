@@ -35,6 +35,9 @@ CREATE UNIQUE INDEX UX_ROLES_role_name
 CREATE UNIQUE INDEX UX_USERS_email
     ON dbo.USERS (email);
 
+CREATE UNIQUE INDEX UX_USERS_public_id ON dbo.USERS (public_id);
+CREATE UNIQUE INDEX UX_AUDIT_LOGS_public_id ON dbo.AUDIT_LOGS (public_id);
+
 CREATE UNIQUE INDEX UX_CATEGORIES_category_name
     ON dbo.CATEGORIES (category_name);
 
