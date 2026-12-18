@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 import ItemImage from './ItemImage.vue'
-import BduIcon from '../common/BduIcon.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -35,9 +34,7 @@ const imageSrc = computed(
     '',
 )
 const canClaim = computed(
-  () => reportType.value === 'FOUND'
-    && !props.item.ownReport
-    && !['CLAIMED', 'RETURNED', 'CLOSED'].includes(itemStatus.value),
+  () => reportType.value === 'FOUND' && !['CLAIMED', 'RETURNED', 'CLOSED'].includes(itemStatus.value),
 )
 
 function displayDate(value) {
@@ -87,7 +84,7 @@ function displayDate(value) {
       </p>
 
       <p v-if="locationLabel" class="item-card__location">
-        <BduIcon name="pin" :size="13" /> {{ locationLabel }}
+        <span aria-hidden="true">⌖</span> {{ locationLabel }}
       </p>
 
       <div class="item-card__actions">
@@ -114,242 +111,123 @@ function displayDate(value) {
 
 <style scoped>
 .item-card {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  isolation: isolate;
-  color: var(--ink);
-  transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
-}
-
-.item-card::before {
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: 3px;
-  content: '';
-  background: linear-gradient(90deg, var(--bdu-blue), var(--bdu-gold));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .24s ease;
+  border: 1px solid #e9e9e2;
+  border-radius: 7px;
+  background: #fff;
+  transition: transform 0.18s, box-shadow 0.18s;
 }
 
 .item-card:hover {
-  transform: translateY(-5px);
-  border-color: color-mix(in srgb, var(--bdu-blue) 45%, var(--line));
-  box-shadow: var(--shadow-md);
-}
-
-.item-card:hover::before {
-  transform: scaleX(1);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px #263c2912;
 }
 
 .item-card__photo {
   position: relative;
   display: block;
   width: 100%;
-  height: clamp(165px, 18vw, 215px);
-  flex: 0 0 auto;
+  height: 180px;
   padding: 0;
   border: 0;
-  background: linear-gradient(135deg, #e7f0f8 0%, #f7f3e7 100%);
+  background: #eef0e8;
   cursor: pointer;
-  overflow: hidden;
-}
-
-.item-card__photo :deep(.item-image) {
-  background: linear-gradient(135deg, #e7f0f8 0%, #f7f3e7 100%);
-}
-
-.item-card__photo :deep(img) {
-  transition: transform .45s cubic-bezier(.2,.7,.2,1);
-}
-
-.item-card__photo:hover :deep(img) {
-  transform: scale(1.045);
-}
-
-.item-card__photo :deep(.item-image__empty) {
-  background: linear-gradient(135deg, #e7f0f8 0%, #f7f3e7 100%);
-  color: var(--bdu-blue);
 }
 
 .item-card__type,
 .item-card__status {
   position: absolute;
-  z-index: 1;
-  top: 12px;
-  padding: 6px 10px;
-  border: 1px solid rgba(255,255,255,.72);
-  border-radius: 999px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 14px rgba(7,31,58,.14);
-  font: 800 9px 'DM Mono',monospace;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  top: 11px;
+  padding: 5px 9px;
+  border-radius: 30px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
 }
 
 .item-card__type {
-  left: 12px;
-  background: rgba(232,242,249,.95);
-  color: var(--bdu-blue);
+  left: 11px;
+  background: #e9ecdf;
+  color: #315f4d;
 }
 
 .item-card__type--lost {
-  background: rgba(255,244,215,.96);
-  color: #765400;
+  background: #fff1d5;
+  color: #85630a;
 }
 
 .item-card__status {
-  right: 12px;
-  background: rgba(9,39,72,.93);
+  right: 11px;
+  background: #20332d;
   color: #fff;
 }
 
 .item-card__status--returned {
-  background: rgba(38,112,77,.95);
+  background: #315f4d;
 }
 
 .item-card__status--claimed {
-  background: rgba(76,93,108,.95);
-}
-
-.item-card__status--closed {
-  background: rgba(79,83,91,.95);
+  background: #6c7970;
 }
 
 .item-card__body {
-  display: flex;
-  min-height: 220px;
-  flex: 1;
-  flex-direction: column;
-  padding: 18px;
+  padding: 15px;
 }
 
 .item-card__meta {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
-  color: var(--muted);
+  color: #839064;
   font-size: 10px;
-  font-weight: 700;
-}
-
-.item-card__meta span:first-child {
-  overflow: hidden;
-  max-width: 65%;
-  color: var(--bdu-blue);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .item-card h2 {
-  margin: 0 0 7px;
-  color: var(--ink);
-  font: 800 16px Manrope,sans-serif;
-  line-height: 1.3;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  margin: 8px 0 5px;
+  color: #253a30;
+  font: 700 16px Manrope, sans-serif;
 }
 
 .item-card__description {
   display: -webkit-box;
   overflow: hidden;
   min-height: 34px;
-  margin: 0 0 11px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.65;
+  margin: 0;
+  color: #758078;
+  font-size: 12px;
+  line-height: 1.5;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 .item-card__location {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  width: fit-content;
-  margin: 0 0 12px;
-  padding: 6px 9px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-}
-
-.item-card__location span {
-  color: var(--bdu-blue);
-  font-size: 13px;
-  font-weight: 800;
+  margin: 10px 0;
+  color: #6e7d70;
+  font-size: 11px;
 }
 
 .item-card__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid #f0f0eb;
 }
 
 .item-card__actions button {
   border: 0;
   background: transparent;
-  color: var(--bdu-blue);
-  font-size: 10px;
-  font-weight: 800;
+  color: #315f4d;
+  font-size: 11px;
+  font-weight: 700;
   cursor: pointer;
-  transition: color .18s, transform .18s, background .18s;
-  padding: 7px 9px;
-  border-radius: 6px;
-}
-
-.item-card__view:hover {
-  transform: translateX(2px);
-  background: var(--surface-soft);
 }
 
 .item-card__claim {
-  padding: 9px 15px !important;
-  border-radius: 7px !important;
-  background: var(--bdu-blue) !important;
+  padding: 7px 10px !important;
+  border-radius: 4px !important;
+  background: #315f4d !important;
   color: white !important;
-  box-shadow: 0 4px 12px rgba(0,61,122,.2);
-}
-
-.item-card__claim:hover {
-  transform: translateY(-2px);
-  background: #075398 !important;
-  box-shadow: 0 7px 16px rgba(0,61,122,.28);
-}
-
- .item-card button:focus-visible {
-  outline: 3px solid var(--bdu-gold);
-  outline-offset: 2px;
-}
-
-@media (max-width: 600px) {
-  .item-card__photo { height: 190px; }
-  .item-card__body { min-height: 210px; padding: 15px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .item-card,.item-card::before,.item-card__photo :deep(img),.item-card__actions button { transition: none; }
 }
 </style>

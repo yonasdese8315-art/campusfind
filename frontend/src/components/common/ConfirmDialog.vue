@@ -11,7 +11,6 @@ const props = defineProps({
   confirmText: { type: String, default: 'Confirm' },
   cancelText: { type: String, default: 'Cancel' },
   destructive: { type: Boolean, default: false },
-  busy: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
@@ -63,7 +62,6 @@ onBeforeUnmount(() => {
           <button
               class="dialog-button dialog-button--cancel"
               type="button"
-              :disabled="busy"
               @click="emit('cancel')"
           >
             {{ cancelText }}
@@ -73,7 +71,6 @@ onBeforeUnmount(() => {
               class="dialog-button"
               :class="{ 'dialog-button--danger': destructive }"
               type="button"
-              :disabled="busy"
               @click="emit('confirm')"
           >
             {{ confirmText }}

@@ -1,6 +1,5 @@
 <script setup>
 import { ref, watch } from 'vue'
-import BduIcon from '../common/BduIcon.vue'
 
 const props = defineProps({
   src: { type: String, default: '' },
@@ -33,7 +32,7 @@ watch(
         role="img"
         :aria-label="`${alt}; no photo available`"
     >
-      <BduIcon name="camera" :size="28" />
+      <span aria-hidden="true">✳</span>
       <small>No photo</small>
     </div>
   </div>

@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import ClaimList from '../components/claims/ClaimList.vue'
 import ClaimStatus from '../components/claims/ClaimStatus.vue'
 import claimService from '../services/claimService'
@@ -10,10 +9,6 @@ const claims = ref([])
 const loading = ref(true)
 const error = ref('')
 const selectedClaim = ref(null)
-const cancelTarget = ref(null)
-const canceling = ref(false)
-const actionError = ref('')
-const actionNotice = ref('')
 
 onMounted(loadClaims)
 
@@ -27,31 +22,6 @@ async function loadClaims() {
     error.value = requestError.message
   } finally {
     loading.value = false
-  }
-}
-
-async function confirmCancel() {
-  const claim = cancelTarget.value
-  if (!claim) return
-  const publicId = claim.publicId
-  if (!publicId) {
-    actionError.value = 'This claim is missing its public ID. Refresh the page and try again.'
-    cancelTarget.value = null
-    return
-  }
-
-  canceling.value = true
-  actionError.value = ''
-  actionNotice.value = ''
-  try {
-    await claimService.cancel(publicId)
-    cancelTarget.value = null
-    actionNotice.value = 'Your pending claim was cancelled.'
-    await loadClaims()
-  } catch (requestError) {
-    actionError.value = requestError.message
-  } finally {
-    canceling.value = false
   }
 }
 </script>
@@ -68,15 +38,10 @@ async function confirmCancel() {
       :claims="claims"
       :loading="loading"
       :error="error"
-      :show-cancel="true"
       empty-title="No claims yet"
       empty-message="When you submit a claim for a found item, it will appear here."
       @view="selectedClaim = $event"
-      @cancel="cancelTarget = $event"
     />
-
-    <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
-    <p v-if="actionNotice" class="action-notice" role="status">{{ actionNotice }}</p>
 
     <RouterLink v-if="!loading && claims.length === 0" class="retry-link" to="/found-items">
       Browse found items ↗
@@ -85,20 +50,20 @@ async function confirmCancel() {
     <div v-if="selectedClaim" class="modal-backdrop" @click.self="selectedClaim = null">
       <section class="claim-dialog" role="dialog" aria-modal="true" aria-labelledby="my-claim-title">
         <button class="close" type="button" aria-label="Close" @click="selectedClaim = null">×</button>
-        <p class="eyebrow">CLAIM {{ selectedClaim.publicId ?? selectedClaim.claimId ?? selectedClaim.id }}</p>
+        <p class="eyebrow">CLAIM #{{ selectedClaim.claimId ?? selectedClaim.id }}</p>
         <h2 id="my-claim-title">
           {{ selectedClaim.itemName || selectedClaim.report?.itemName || `Report #${selectedClaim.reportId || '—'}` }}
         </h2>
-        <ClaimStatus :status="selectedClaim.status || selectedClaim.claimStatus" />
+        <ClaimStatus :status="selectedClaim.claimStatus || selectedClaim.status" />
 
         <dl>
           <div>
             <dt>Proof description</dt>
-            <dd>{{ selectedClaim.verificationAnswer || selectedClaim.proofDescription || selectedClaim.proof || '—' }}</dd>
+            <dd>{{ selectedClaim.proofDescription || selectedClaim.proof || '—' }}</dd>
           </div>
-          <div v-if="selectedClaim.reviewNote || selectedClaim.verificationNote">
+          <div v-if="selectedClaim.verificationNote">
             <dt>Officer note</dt>
-            <dd>{{ selectedClaim.reviewNote || selectedClaim.verificationNote }}</dd>
+            <dd>{{ selectedClaim.verificationNote }}</dd>
           </div>
           <div v-if="selectedClaim.reviewedAt">
             <dt>Reviewed at</dt>
@@ -107,18 +72,6 @@ async function confirmCancel() {
         </dl>
       </section>
     </div>
-
-    <ConfirmDialog
-      :open="Boolean(cancelTarget)"
-      title="Cancel this claim?"
-      message="Only a pending claim can be cancelled. You can submit a new claim later if needed."
-      confirm-text="Cancel claim"
-      cancel-text="Keep claim"
-      :destructive="true"
-      :busy="canceling"
-      @confirm="confirmCancel"
-      @cancel="cancelTarget = null"
-    />
   </section>
 </template>
 
@@ -129,56 +82,48 @@ async function confirmCancel() {
   padding-bottom: 90px;
 }
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .claims-page h1 {
   margin: 10px 0;
-  color: var(--ink);
-  font: 800 34px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 38px Manrope, sans-serif;
 }
 .claims-page__intro {
   margin-bottom: 25px;
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
 }
-.action-error,
-.action-notice {
-  margin-top: 14px;
-  font-size: 12px;
-}
-.action-error { color: #b42318; }
-.action-notice { color: var(--bdu-blue); }
 .retry-link {
   display: inline-block;
   margin-top: 16px;
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
 }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 30;
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(6, 28, 56, 0.72);
+  background: #15221dcc;
 }
 .claim-dialog {
   position: relative;
   width: min(100%, 520px);
   padding: 26px;
-  border-radius: 14px;
-  border-top: 4px solid var(--bdu-blue);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: 9px;
+  background: #faf9f6;
+  box-shadow: 0 18px 60px #0003;
 }
 .claim-dialog h2 {
   margin: 8px 0 12px;
-  color: var(--ink);
-  font: 800 22px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 22px Manrope, sans-serif;
 }
 .claim-dialog dl {
   display: grid;

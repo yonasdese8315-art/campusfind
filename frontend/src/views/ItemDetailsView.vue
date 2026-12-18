@@ -20,6 +20,7 @@ const claimLoading = ref(false)
 const claimError = ref('')
 const claimSuccess = ref('')
 
+const reportId = computed(() => item.value?.reportId ?? item.value?.id)
 const itemTitle = computed(() => item.value?.itemName || item.value?.name || 'Item report')
 const reportType = computed(() => String(item.value?.reportType || item.value?.type || 'FOUND').toUpperCase())
 const itemStatus = computed(() => String(item.value?.status || reportType.value).toUpperCase())
@@ -47,9 +48,7 @@ const imageSrc = computed(
     '',
 )
 const canClaim = computed(
-  () => reportType.value === 'FOUND'
-    && !item.value?.ownReport
-    && !['CLAIMED', 'RETURNED', 'CLOSED'].includes(itemStatus.value),
+  () => reportType.value === 'FOUND' && !['CLAIMED', 'RETURNED', 'CLOSED'].includes(itemStatus.value),
 )
 const backRoute = computed(() => (reportType.value === 'LOST' ? '/lost-items' : '/found-items'))
 
@@ -62,9 +61,8 @@ async function loadItem() {
   showClaim.value = route.query.claim === '1'
   try {
     item.value = await itemService.getById(route.params.id)
-    if (item.value.ownReport) showClaim.value = false
     try {
-      const matchRes = await itemService.getMatches(item.value.publicId)
+      const matchRes = await itemService.getMatches(route.params.id)
       matches.value = Array.isArray(matchRes) ? matchRes : matchRes?.content || matchRes?.matches || []
     } catch {
       matches.value = []
@@ -80,10 +78,8 @@ async function submitClaim(payload) {
   claimLoading.value = true
   claimError.value = ''
   try {
-    const result = await claimService.create(payload)
-    claimSuccess.value = result.evidenceUploadFailed
-      ? 'Your claim was submitted as PENDING, but the evidence file could not be uploaded. Contact an officer to provide it.'
-      : 'Your claim has been submitted as PENDING for officer review.'
+    await claimService.create(payload)
+    claimSuccess.value = 'Your claim has been submitted as PENDING for officer review.'
     showClaim.value = false
   } catch (requestError) {
     claimError.value = requestError.message
@@ -114,7 +110,7 @@ async function submitClaim(payload) {
 
         <article class="detail-info">
           <div class="detail-badges">
-            <span class="eyebrow">{{ reportType }} REPORT</span>
+            <span class="eyebrow">{{ reportType }} REPORT · #{{ reportId }}</span>
             <ClaimStatus :status="itemStatus" />
           </div>
 
@@ -152,14 +148,11 @@ async function submitClaim(payload) {
             </button>
           </div>
           <p v-else-if="reportType === 'FOUND' && !canClaim" class="detail-closed">
-            <template v-if="item.ownReport">You cannot claim a found item that you reported.</template>
-            <template v-else>
             This item currently has status <strong>{{ itemStatus }}</strong> and is not accepting new claims.
-            </template>
           </p>
 
           <ClaimForm
-            v-if="showClaim && canClaim"
+            v-if="showClaim"
             :item="item"
             :submitting="claimLoading"
             :error="claimError"
@@ -175,12 +168,9 @@ async function submitClaim(payload) {
           Matches are suggested connections between lost and found reports — they do not prove ownership or automatically approve claims.
         </p>
         <ul class="matches-list">
-          <li v-for="match in matches" :key="match.publicId">
-            <RouterLink :to="{ name: 'ItemDetails', params: { id: match.publicId } }">
-              <strong>{{ match.itemName }}</strong>
-              <span>{{ match.reportType }} · {{ match.locationName || 'Location not provided' }}</span>
-            </RouterLink>
-            <strong v-if="match.matchScore != null">{{ match.matchScore }}% match</strong>
+          <li v-for="match in matches" :key="match.matchId ?? match.id">
+            <span>Match #{{ match.matchId ?? match.id }} · {{ match.matchStatus || 'SUGGESTED' }}</span>
+            <strong v-if="match.matchScore != null">Score: {{ match.matchScore }}%</strong>
           </li>
         </ul>
       </section>
@@ -195,7 +185,7 @@ async function submitClaim(payload) {
   padding-bottom: 85px;
 }
 .back-link {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -203,37 +193,31 @@ async function submitClaim(payload) {
 .detail-state {
   margin-top: 35px;
   padding: 35px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 1px dashed #d8ddd0;
+  border-radius: 7px;
   text-align: center;
-  color: var(--muted);
+  color: #77817b;
 }
 .detail-state--error h1 {
-  color: #b42318;
+  color: #a44337;
 }
 .detail-state button {
   border: 0;
   background: none;
-  color: var(--bdu-blue);
+  color: #315f4d;
   cursor: pointer;
 }
 .detail-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 36px;
-  margin-top: 24px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
+  gap: 40px;
+  margin-top: 26px;
 }
 .detail-photo {
-  height: 410px;
+  height: 430px;
   overflow: hidden;
-  border-radius: 10px;
-  background: var(--surface-soft);
+  border-radius: 8px;
+  background: #eef0e8;
 }
 .detail-badges {
   display: flex;
@@ -242,24 +226,24 @@ async function submitClaim(payload) {
   gap: 12px;
 }
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 .detail-info h1 {
   margin: 10px 0;
-  color: var(--ink);
-  font: 800 32px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 34px Manrope, sans-serif;
 }
 .detail-category {
-  color: var(--bdu-blue);
+  color: #819064;
   font-size: 12px;
   font-weight: 700;
 }
 .detail-description {
-  margin: 18px 0;
-  color: var(--muted);
+  margin: 20px 0;
+  color: #65716a;
   font-size: 14px;
   line-height: 1.7;
 }
@@ -272,27 +256,26 @@ async function submitClaim(payload) {
   display: grid;
   grid-template-columns: 130px 1fr;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #e8e9e2;
 }
 .detail-info dt {
-  color: var(--muted);
+  color: #89918b;
   font-size: 11px;
 }
 .detail-info dd {
   margin: 0;
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 600;
+  color: #34453b;
+  font-size: 12px;
 }
 .detail-success {
   padding: 12px;
-  border-radius: 8px;
-  background: #e8f1fb;
-  color: var(--bdu-navy);
+  border-radius: 6px;
+  background: #e7f3e9;
+  color: #315f4d;
   font-size: 12px;
 }
 .detail-closed {
-  color: var(--muted);
+  color: #6c7970;
   font-size: 12px;
 }
 .detail-info > .button,
@@ -306,21 +289,20 @@ async function submitClaim(payload) {
   display: none;
 }
 .matches-section {
-  margin-top: 32px;
+  margin-top: 40px;
   padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #e7e7df;
+  border-radius: 8px;
+  background: #fff;
 }
 .matches-section h2 {
   margin: 0 0 6px;
-  font: 800 18px Manrope, sans-serif;
-  color: var(--ink);
+  font: 700 18px Manrope, sans-serif;
+  color: #20332d;
 }
 .matches-note {
   margin: 0 0 14px;
-  color: var(--muted);
+  color: #77817b;
   font-size: 12px;
 }
 .matches-list {
@@ -332,22 +314,11 @@ async function submitClaim(payload) {
 }
 .matches-list li {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 11px 14px;
-  border-radius: 8px;
-  background: var(--surface-soft);
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f6f7f3;
   font-size: 12px;
-}
-.matches-list a {
-  display: grid;
-  gap: 4px;
-  color: var(--bdu-blue);
-  text-decoration: none;
-}
-.matches-list a span {
-  color: var(--muted);
 }
 @media (max-width: 700px) {
   .detail-grid {

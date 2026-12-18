@@ -2,43 +2,29 @@ import api from './api'
 
 const claimService = {
   async create(payload) {
-    if (!payload.reportPublicId) {
-      throw new Error('This item is missing its public ID. Refresh the item page and try again.')
-    }
-
-    const { data: claim } = await api.post(
-      `/claims/reports/${encodeURIComponent(payload.reportPublicId)}`,
-      { verificationAnswer: payload.proofDescription },
-    )
-
-    let evidenceUploadFailed = false
-    if (payload.proofFile && claim?.publicId) {
+    if (payload.proofFile) {
       const formData = new FormData()
-      formData.append('file', payload.proofFile)
-      try {
-        await api.post(`/claims/${encodeURIComponent(claim.publicId)}/evidence`, formData)
-      } catch {
-        evidenceUploadFailed = true
-      }
+      formData.append('reportId', String(payload.reportId))
+      formData.append('proofDescription', payload.proofDescription)
+      formData.append('proofFile', payload.proofFile)
+      const { data } = await api.post('/claims', formData)
+      return data
     }
 
-    return {
-      claim,
-      evidenceUploadFailed,
-    }
-  },
-
-  async listMine(params = {}) {
-    const { data } = await api.get('/claims/me', { params })
+    const { data } = await api.post('/claims', {
+      reportId: Number(payload.reportId),
+      proofDescription: payload.proofDescription,
+    })
     return data
   },
 
-  async list(params = {}) {
-    return this.listMine(params)
+  async listMine(params = {}) {
+    const { data } = await api.get('/claims/my', { params })
+    return data
   },
 
   async listPending(params = {}) {
-    const { data } = await api.get('/claims/pending', { params })
+    const { data } = await api.get('/officer/claims/pending', { params })
     return data
   },
 
@@ -49,15 +35,11 @@ const claimService = {
 
   async decide(id, { decision, verificationNote = '' }) {
     const normalized = String(decision).toUpperCase()
-    const { data } = await api.patch(`/claims/${encodeURIComponent(id)}/review`, {
+    const { data } = await api.put(`/officer/claims/${encodeURIComponent(id)}/decision`, {
+      claimStatus: normalized,
       decision: normalized,
-      reviewNote: verificationNote.trim() || null,
+      verificationNote: verificationNote.trim() || null,
     })
-    return data
-  },
-
-  async cancel(id) {
-    const { data } = await api.patch(`/claims/${encodeURIComponent(id)}/cancel`)
     return data
   },
 }

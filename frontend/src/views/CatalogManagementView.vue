@@ -2,15 +2,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import itemService from '../services/itemService'
 
-const DEFAULT_CAMPUS = 'Bahir Dar University - Polytechnic Campus'
 const categories = ref([])
 const locations = ref([])
-const locationCategories = ref([{ value: 'OTHER', label: 'Other Campus Locations' }])
 const loading = ref(true)
 const error = ref('')
 
 const catForm = reactive({ categoryName: '', description: '' })
-const locForm = reactive({ campusName: DEFAULT_CAMPUS, locationCategory: 'OTHER', buildingName: '', roomNumber: '', description: '' })
+const locForm = reactive({ buildingName: '', roomNumber: '', description: '' })
 const savingCat = ref(false)
 const savingLoc = ref(false)
 const catError = ref('')
@@ -21,10 +19,9 @@ onMounted(loadCatalog)
 async function loadCatalog() {
   loading.value = true
   error.value = ''
-  const [catRes, locRes, configRes] = await Promise.allSettled([
+  const [catRes, locRes] = await Promise.allSettled([
     itemService.getCategories(),
     itemService.getLocations(),
-    itemService.getLocationConfig(),
   ])
   if (catRes.status === 'fulfilled') {
     categories.value = Array.isArray(catRes.value)
@@ -36,16 +33,7 @@ async function loadCatalog() {
       ? locRes.value
       : locRes.value?.content || locRes.value?.locations || []
   }
-  if (configRes.status === 'fulfilled') {
-    locForm.campusName = configRes.value?.campusName || DEFAULT_CAMPUS
-    locationCategories.value = Array.isArray(configRes.value?.categories)
-      && configRes.value.categories.length > 0
-      ? configRes.value.categories
-      : [{ value: 'OTHER', label: 'Other Campus Locations' }]
-  } else {
-    locError.value = 'Campus options could not be loaded. You can still add a location as “Other”.'
-  }
-  if (catRes.status === 'rejected' && locRes.status === 'rejected' && configRes.status === 'rejected') {
+  if (catRes.status === 'rejected' && locRes.status === 'rejected') {
     error.value = 'Could not load categories and locations from the backend.'
   }
   loading.value = false
@@ -75,7 +63,6 @@ async function addLocation() {
     locForm.buildingName = ''
     locForm.roomNumber = ''
     locForm.description = ''
-    locForm.locationCategory = 'OTHER'
   } catch (requestError) {
     locError.value = requestError.message
   } finally {
@@ -118,12 +105,6 @@ async function addLocation() {
       <div class="card">
         <h2>Campus locations</h2>
         <form class="inline-form" @submit.prevent="addLocation">
-          <input v-model.trim="locForm.campusName" required maxlength="120" placeholder="Campus name" />
-          <select v-model="locForm.locationCategory" required>
-            <option v-for="category in locationCategories" :key="category.value" :value="category.value">
-              {{ category.label }}
-            </option>
-          </select>
           <input v-model.trim="locForm.buildingName" required maxlength="100" placeholder="Building name (e.g. Main Library)" />
           <input v-model.trim="locForm.roomNumber" maxlength="50" placeholder="Room / area (optional)" />
           <input v-model.trim="locForm.description" maxlength="255" placeholder="Description (optional)" />
@@ -138,8 +119,7 @@ async function addLocation() {
             <strong>
               {{ loc.buildingName }}{{ loc.roomNumber ? ` — ${loc.roomNumber}` : '' }}
             </strong>
-            <small>{{ loc.categoryLabel || loc.locationCategory || 'Campus location' }} · {{ loc.campusName || DEFAULT_CAMPUS }}</small>
-            <small>{{ loc.description || 'No description' }}</small>
+            <small>{{ loc.description || 'Campus location' }}</small>
           </li>
           <li v-if="!loading && locations.length === 0" class="empty">No locations loaded.</li>
         </ul>
@@ -150,17 +130,17 @@ async function addLocation() {
 
 <style scoped>
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 h1 {
   margin: 8px 0;
-  color: var(--ink);
-  font: 800 30px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 30px Manrope, sans-serif;
 }
 .intro {
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
 }
 .catalog-grid {
@@ -172,16 +152,14 @@ h1 {
 }
 .card {
   padding: 24px;
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--bdu-blue);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #e5e8de;
+  border-radius: 8px;
+  background: #fff;
 }
 .card h2 {
   margin: 0 0 16px;
-  color: var(--ink);
-  font: 800 18px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 18px Manrope, sans-serif;
 }
 .inline-form {
   display: grid;
@@ -190,25 +168,15 @@ h1 {
 }
 .inline-form input {
   padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 12px;
-}
-.inline-form select {
-  padding: 10px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid #dfe3d9;
+  border-radius: 5px;
   font-size: 12px;
 }
 .inline-form button {
   padding: 10px 14px;
   border: 0;
-  border-radius: 8px;
-  background: var(--bdu-navy);
+  border-radius: 5px;
+  background: #315f4d;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -225,19 +193,19 @@ h1 {
   display: grid;
   gap: 3px;
   padding: 11px 12px;
-  border-radius: 8px;
-  background: var(--surface-soft);
+  border-radius: 6px;
+  background: #f6f7f3;
   font-size: 12px;
 }
 .catalog-list small {
-  color: var(--muted);
+  color: #77817b;
 }
 .catalog-list .empty {
-  color: var(--muted);
+  color: #89918b;
   text-align: center;
 }
 .error {
-  color: #b42318;
+  color: #a44337;
   font-size: 12px;
 }
 @media (max-width: 820px) {

@@ -12,13 +12,10 @@ const {
   error,
   filters,
   reportPath,
+  loadItems,
   viewItem,
   claimItem,
 } = useItemBoard('FOUND')
-
-function applyFilters(value) {
-  Object.assign(filters, value)
-}
 </script>
 
 <template>
@@ -31,17 +28,17 @@ function applyFilters(value) {
           Browse items found across campus. If one belongs to you, open it and submit an ownership claim with proof.
         </p>
       </div>
-      <RouterLink class="button button--gold" :to="reportPath">
+      <RouterLink class="button" :to="reportPath">
         Report a found item <span aria-hidden="true">↗</span>
       </RouterLink>
     </div>
 
     <div class="browse-toolbar">
       <ItemFilter
-        :model-value="filters"
+        v-model="filters"
         :categories="categories"
         :locations="locations"
-        @update:model-value="applyFilters"
+        @reset="loadItems"
       />
     </div>
 
@@ -74,26 +71,18 @@ function applyFilters(value) {
   align-items: flex-end;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 26px 28px;
-  border-radius: 14px;
-  background: linear-gradient(120deg, #062d5c 0%, #0a468c 100%);
-  color: #fff;
-  box-shadow: var(--shadow-md);
-}
-.browse-head .eyebrow {
-  color: var(--bdu-gold);
 }
 .browse-page h1 {
-  font: 800 clamp(28px, 3.6vw, 40px) Manrope, sans-serif;
-  letter-spacing: -0.03em;
-  margin: 8px 0;
-  color: #fff;
+  font: 700 46px Manrope, sans-serif;
+  letter-spacing: -2px;
+  margin: 12px 0;
+  color: #20332d;
 }
 .browse-lead {
   max-width: 560px;
-  color: #dbe8f8;
-  font-size: 13.5px;
-  line-height: 1.65;
+  color: #6c7970;
+  font-size: 14px;
+  line-height: 1.7;
   margin: 0;
 }
 .browse-toolbar {

@@ -42,11 +42,6 @@ async function submit() {
       userType: form.userType,
       password: form.password,
     })
-    try {
-      sessionStorage.setItem('campusfind.registered-email', form.email.trim())
-    } catch {
-      // The login form still works if browser storage is unavailable.
-    }
     success.value = 'Your account has been created with the USER role. You can now log in.'
     await router.push({ name: 'Login', query: { registered: '1' } })
   } catch {
@@ -81,7 +76,6 @@ async function submit() {
         Email address <span>*</span>
         <input
           v-model.trim="form.email"
-          name="email"
           type="email"
           autocomplete="email"
           required
@@ -114,7 +108,6 @@ async function submit() {
         Password <span>*</span>
         <input
           v-model="form.password"
-          name="password"
           type="password"
           autocomplete="new-password"
           required
@@ -156,26 +149,24 @@ async function submit() {
 <style scoped>
 .auth-page {
   max-width: 490px;
-  margin: 50px auto;
+  margin: 54px auto;
   padding: 34px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--bdu-blue);
-  border-radius: 14px;
-  box-shadow: var(--shadow-md);
+  background: #fff;
+  border: 1px solid #e7e7df;
+  border-radius: 8px;
 }
 .auth-eyebrow {
-  font: 700 10px 'DM Mono', monospace;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
-  color: var(--bdu-sky);
+  color: #829064;
 }
 .auth-page h1 {
-  margin: 8px 0;
-  color: var(--ink);
-  font: 800 26px Manrope, sans-serif;
+  margin: 10px 0;
+  color: #20332d;
+  font: 700 29px Manrope, sans-serif;
 }
 .auth-intro {
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -186,31 +177,30 @@ async function submit() {
   display: grid;
   gap: 7px;
   margin: 15px 0;
-  color: var(--ink);
+  color: #34453b;
   font-size: 12px;
   font-weight: 700;
 }
 .auth-page label span {
-  color: #b42318;
+  color: #a44337;
 }
 .auth-page label small {
-  color: var(--muted);
+  color: #89918b;
   font-weight: 400;
 }
 .auth-page input,
 .auth-page select {
   width: 100%;
   padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid #e0e3da;
+  border-radius: 5px;
+  background: #fff;
   font: 400 13px 'DM Sans', sans-serif;
 }
 .auth-page input:focus,
 .auth-page select:focus {
-  outline: 2px solid rgba(10, 70, 140, 0.2);
-  border-color: var(--bdu-blue);
+  outline: 2px solid #315f4d33;
+  border-color: #81956b;
 }
 .auth-page .button {
   width: 100%;
@@ -221,20 +211,20 @@ async function submit() {
   cursor: wait;
 }
 .form-error {
-  color: #b42318;
+  color: #a44337;
   font-size: 12px;
 }
 .form-success {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
 }
 .auth-switch {
   margin-top: 20px;
-  color: var(--muted);
+  color: #77817b;
   font-size: 12px;
 }
 .auth-switch a {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-weight: 700;
 }
 @media (max-width: 540px) {

@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import userService from '../services/userService'
-import BduIcon from '../components/common/BduIcon.vue'
 
 const users = ref([])
 const query = ref('')
@@ -113,7 +112,7 @@ async function saveUserChanges() {
 
     <div class="user-toolbar">
       <label class="search-wrap">
-        <span aria-hidden="true"><BduIcon name="search" :size="15" /></span>
+        <span aria-hidden="true">⌕</span>
         <input v-model.trim="query" type="search" placeholder="Search by name, email, or phone" />
       </label>
 
@@ -239,17 +238,17 @@ async function saveUserChanges() {
 
 <style scoped>
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .users-admin h1 {
   margin: 8px 0;
-  color: var(--ink);
-  font: 800 30px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 30px Manrope, sans-serif;
 }
 .intro {
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
 }
 .user-toolbar {
@@ -264,28 +263,26 @@ async function saveUserChanges() {
   gap: 9px;
   flex: 1 1 220px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--bdu-blue);
+  border: 1px solid #e0e3da;
+  border-radius: 5px;
+  background: #fff;
+  color: #819064;
 }
 .search-wrap input {
   width: 100%;
   height: 40px;
   border: 0;
   outline: 0;
-  background: transparent;
-  color: var(--ink);
   font: 12px 'DM Sans', sans-serif;
 }
 .user-toolbar select,
 .user-toolbar > button {
   height: 42px;
   padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--bdu-blue);
+  border: 1px solid #dfe3d9;
+  border-radius: 5px;
+  background: #fff;
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -294,10 +291,9 @@ async function saveUserChanges() {
 }
 .table-wrap {
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #e5e8de;
+  border-radius: 7px;
+  background: #fff;
 }
 table {
   width: 100%;
@@ -307,36 +303,36 @@ table {
 th,
 td {
   padding: 13px 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #eef0ea;
   font-size: 12px;
   vertical-align: middle;
 }
 th {
-  background: var(--surface-soft);
-  color: var(--muted);
+  background: #f6f7f3;
+  color: #758078;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 td {
-  color: var(--ink);
+  color: #34453b;
 }
 .muted {
-  color: var(--muted);
+  color: #89918b;
 }
 .pill {
   display: inline-block;
   margin: 2px 4px 2px 0;
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--ink);
+  background: #eef0e9;
+  color: #34453b;
   font-size: 10px;
   font-weight: 700;
 }
 .pill--green {
-  background: #e8f1fb;
-  color: var(--bdu-navy);
+  background: #e7f3e9;
+  color: #315f4d;
 }
 .pill--warn {
   background: #fff5d9;
@@ -344,55 +340,54 @@ td {
 }
 .pill--danger {
   background: #fbe9e6;
-  color: #b42318;
+  color: #a44337;
 }
 .manage-button {
   padding: 7px 11px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #e8f1fb;
-  color: var(--bdu-navy);
+  border: 1px solid #d7e0cb;
+  border-radius: 5px;
+  background: #edf1e6;
+  color: #315f4d;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
 .table-state {
   padding: 40px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-  color: var(--muted);
+  border: 1px dashed #d8ddd0;
+  border-radius: 7px;
+  color: #77817b;
   text-align: center;
 }
 .error {
-  color: #b42318;
+  color: #a44337;
   font-size: 12px;
 }
 .success {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
 }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 30;
   display: grid;
   place-items: center;
   padding: 18px;
-  background: rgba(6, 28, 56, 0.72);
+  background: #15221dcc;
 }
 .user-dialog {
   position: relative;
   width: min(100%, 480px);
   padding: 26px;
-  border-radius: 14px;
-  border-top: 4px solid var(--bdu-blue);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  border-radius: 9px;
+  background: #faf9f6;
+  box-shadow: 0 18px 60px #0003;
 }
 .user-dialog h2 {
   margin: 8px 0 4px;
-  color: var(--ink);
-  font: 800 22px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 22px Manrope, sans-serif;
 }
 .dialog-sub {
   margin: 0 0 18px;
@@ -464,7 +459,7 @@ td {
   color: #314239;
 }
 .save-btn {
-  background: var(--bdu-navy);
+  background: #315f4d;
   color: #fff;
 }
 </style>

@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import LoadingSpinner from '../components/common/LoadingSpinner.vue'
 import notificationService from '../services/notificationService'
-import { RouterLink } from 'vue-router'
 
 const notifications = ref([])
 const loading = ref(true)
@@ -28,7 +27,7 @@ async function loadNotifications() {
 
 const filtered = computed(() => {
   if (filterMode.value === 'UNREAD') {
-    return notifications.value.filter((n) => !(n.read ?? n.isRead ?? false))
+    return notifications.value.filter((n) => !n.isRead && !n.read)
   }
   return notifications.value
 })
@@ -40,15 +39,6 @@ async function markRead(item) {
     await notificationService.markAsRead(id)
     item.isRead = true
     item.read = true
-  } catch (requestError) {
-    error.value = requestError.message
-  }
-}
-
-async function markAllRead() {
-  try {
-    await notificationService.markAllAsRead()
-    notifications.value.forEach((item) => { item.read = true; item.isRead = true })
   } catch (requestError) {
     error.value = requestError.message
   }
@@ -79,7 +69,6 @@ async function markAllRead() {
           Unread
         </button>
         <button type="button" @click="loadNotifications">Refresh</button>
-        <button type="button" @click="markAllRead">Mark all read</button>
       </div>
     </div>
 
@@ -96,7 +85,7 @@ async function markAllRead() {
         v-for="item in filtered"
         :key="item.notificationId ?? item.id"
         class="notify-card"
-        :class="{ 'notify-card--unread': !(item.read ?? item.isRead ?? false) }"
+        :class="{ 'notify-card--unread': !item.isRead && !item.read }"
       >
         <div class="notify-card__body">
           <div class="notify-card__meta">
@@ -105,15 +94,10 @@ async function markAllRead() {
           </div>
           <h2>{{ item.title }}</h2>
           <p>{{ item.message }}</p>
-        <RouterLink
-          v-if="item.reportPublicId"
-          class="notify-open"
-          :to="`/items/${item.reportPublicId}`"
-        >Open related item →</RouterLink>
         </div>
 
         <button
-          v-if="!(item.read ?? item.isRead ?? false)"
+          v-if="!item.isRead && !item.read"
           type="button"
           @click="markRead(item)"
         >
@@ -140,18 +124,18 @@ async function markAllRead() {
   margin-bottom: 24px;
 }
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 h1 {
   margin: 8px 0;
-  color: var(--ink);
-  font: 800 34px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 36px Manrope, sans-serif;
 }
 .intro {
   margin: 0;
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
 }
 .controls {
@@ -159,18 +143,18 @@ h1 {
   gap: 8px;
 }
 .controls button {
-  padding: 8px 13px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--muted);
+  padding: 8px 12px;
+  border: 1px solid #dfe3d9;
+  border-radius: 5px;
+  background: #fff;
+  color: #526158;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 .controls button.active {
-  background: var(--bdu-navy);
-  border-color: var(--bdu-navy);
+  background: #315f4d;
+  border-color: #315f4d;
   color: #fff;
 }
 .notify-list {
@@ -186,42 +170,40 @@ h1 {
   align-items: center;
   gap: 16px;
   padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #e7e7df;
+  border-radius: 8px;
+  background: #fff;
 }
 .notify-card--unread {
-  border-left: 4px solid var(--bdu-blue);
-  background: var(--surface);
+  border-left: 4px solid #315f4d;
+  background: #fcfdf9;
 }
 .notify-card__meta {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
 }
 .notify-card__meta small {
-  color: var(--muted);
+  color: #89918b;
 }
 .notify-card h2 {
   margin: 6px 0 4px;
-  color: var(--ink);
-  font: 800 16px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 16px Manrope, sans-serif;
 }
 .notify-card p {
   margin: 0;
-  color: var(--muted);
+  color: #65716a;
   font-size: 13px;
 }
-.notify-open { display: inline-block; margin-top: 10px; color: var(--bdu-blue); font-size: 12px; font-weight: 700; text-decoration: none; }
 .notify-card button {
-  padding: 8px 13px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #e8f1fb;
-  color: var(--bdu-navy);
+  padding: 8px 12px;
+  border: 1px solid #d7e0cb;
+  border-radius: 5px;
+  background: #edf1e6;
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;

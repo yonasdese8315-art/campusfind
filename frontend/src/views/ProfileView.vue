@@ -10,12 +10,6 @@ const router = useRouter()
 const saving = ref(false)
 const error = ref('')
 const saved = ref(false)
-const imageInput = ref(null)
-const imageFile = ref(null)
-const imagePreview = ref('')
-const imageSaving = ref(false)
-const imageError = ref('')
-const imageSaved = ref(false)
 
 const pwSaving = ref(false)
 const pwError = ref('')
@@ -73,46 +67,6 @@ async function saveProfile() {
   }
 }
 
-function selectProfileImage(event) {
-  const file = event.target.files?.[0]
-  imageError.value = ''
-  imageSaved.value = false
-  if (!file) return
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    imageError.value = 'Choose a JPEG, PNG, or WEBP image.'
-    event.target.value = ''
-    return
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    imageError.value = 'The profile picture must be 5 MB or smaller.'
-    event.target.value = ''
-    return
-  }
-  if (imagePreview.value.startsWith('blob:')) URL.revokeObjectURL(imagePreview.value)
-  imageFile.value = file
-  imagePreview.value = URL.createObjectURL(file)
-}
-
-async function uploadProfileImage() {
-  if (!imageFile.value) return
-  imageSaving.value = true
-  imageError.value = ''
-  imageSaved.value = false
-  try {
-    const updated = await userService.uploadProfileImage(imageFile.value)
-    auth.setUser(updated)
-    imageFile.value = null
-    if (imagePreview.value.startsWith('blob:')) URL.revokeObjectURL(imagePreview.value)
-    imagePreview.value = ''
-    if (imageInput.value) imageInput.value.value = ''
-    imageSaved.value = true
-  } catch (requestError) {
-    imageError.value = requestError.message
-  } finally {
-    imageSaving.value = false
-  }
-}
-
 async function updatePassword() {
   pwError.value = ''
   pwSaved.value = false
@@ -151,45 +105,6 @@ async function signOut() {
     <p class="profile-intro">
       Keep your contact information accurate so officers and community members can coordinate item returns.
     </p>
-
-    <section class="profile-picture-card" aria-labelledby="profile-picture-heading">
-      <div class="profile-picture-preview">
-        <img
-          v-if="imagePreview || auth.user.value?.profileImageUrl"
-          :src="imagePreview || auth.user.value.profileImageUrl"
-          alt="Your profile picture"
-        />
-        <span v-else>{{ (auth.user.value?.fullName || 'U').slice(0, 1).toUpperCase() }}</span>
-      </div>
-      <div class="profile-picture-content">
-        <h2 id="profile-picture-heading">Profile picture</h2>
-        <p>Upload a JPEG, PNG, or WEBP image up to 5 MB.</p>
-        <input
-          ref="imageInput"
-          class="profile-picture-input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose a profile picture"
-          @change="selectProfileImage"
-        />
-        <div class="profile-picture-actions">
-          <button class="button button--light" type="button" @click="imageInput?.click()">
-            Choose image
-          </button>
-          <button
-            v-if="imageFile"
-            class="button"
-            type="button"
-            :disabled="imageSaving"
-            @click="uploadProfileImage"
-          >
-            {{ imageSaving ? 'Uploading…' : 'Upload picture' }}
-          </button>
-        </div>
-        <p v-if="imageError" class="profile-error" role="alert">{{ imageError }}</p>
-        <p v-if="imageSaved" class="profile-success" role="status">Profile picture updated.</p>
-      </div>
-    </section>
 
     <div class="profile-grid">
       <div class="profile-main">
@@ -291,73 +206,18 @@ async function signOut() {
   padding-bottom: 85px;
 }
 .eyebrow {
-  color: var(--bdu-sky);
-  font: 700 10px 'DM Mono', monospace;
+  color: #829064;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .profile-page h1 {
   margin: 10px 0;
-  color: var(--ink);
-  font: 800 34px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 36px Manrope, sans-serif;
 }
 .profile-intro {
-  color: var(--muted);
+  color: #77817b;
   font-size: 13px;
-}
-.profile-picture-card {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  margin-top: 22px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.profile-picture-preview {
-  display: grid;
-  width: 88px;
-  height: 88px;
-  flex: 0 0 88px;
-  place-items: center;
-  overflow: hidden;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--bdu-navy);
-  color: #fff;
-  font: 800 30px Manrope, sans-serif;
-}
-.profile-picture-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.profile-picture-content h2 {
-  margin: 0 0 4px;
-  color: var(--ink);
-  font: 800 16px Manrope, sans-serif;
-}
-.profile-picture-content p {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.profile-picture-input {
-  display: none;
-}
-.profile-picture-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-.profile-picture-actions .button {
-  width: auto;
-  margin: 0;
-}
-.profile-picture-content .profile-error,
-.profile-picture-content .profile-success {
-  margin: 10px 0 0;
 }
 .profile-grid {
   display: grid;
@@ -373,32 +233,30 @@ async function signOut() {
 .profile-form,
 .profile-status-card {
   padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid #e7e7df;
+  border-radius: 8px;
+  background: #fff;
 }
 .profile-form h2,
 .profile-status-card h3 {
   margin: 0 0 18px;
-  color: var(--ink);
-  font: 800 18px Manrope, sans-serif;
+  color: #20332d;
+  font: 700 18px Manrope, sans-serif;
 }
 .profile-form label {
   display: grid;
   gap: 7px;
   margin-bottom: 16px;
-  color: var(--ink);
+  color: #34453b;
   font-size: 12px;
   font-weight: 700;
 }
 .profile-form input,
 .profile-form select {
   padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid #e0e3da;
+  border-radius: 5px;
+  background: #fff;
   font: 400 13px 'DM Sans', sans-serif;
 }
 .profile-actions {
@@ -409,7 +267,7 @@ async function signOut() {
 }
 .profile-actions > a,
 .sign-out {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
 }
@@ -417,11 +275,11 @@ async function signOut() {
   cursor: pointer;
 }
 .profile-error {
-  color: #b42318;
+  color: #a44337;
   font-size: 12px;
 }
 .profile-success {
-  color: var(--bdu-blue);
+  color: #315f4d;
   font-size: 12px;
 }
 .profile-status-card dl {
@@ -434,25 +292,25 @@ async function signOut() {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #eef0ea;
 }
 .profile-status-card dt {
-  color: var(--muted);
+  color: #77817b;
   font-size: 12px;
 }
 .profile-status-card dd {
   margin: 0;
-  color: var(--ink);
+  color: #20332d;
   font-size: 12px;
   font-weight: 700;
 }
 .role-pill {
   display: inline-block;
   margin-left: 5px;
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: #e8f1fb;
-  color: var(--bdu-navy);
+  background: #edf1e6;
+  color: #315f4d;
   font-size: 10px;
   font-weight: 700;
 }
@@ -474,18 +332,6 @@ async function signOut() {
 @media (max-width: 820px) {
   .profile-grid {
     grid-template-columns: 1fr;
-  }
-}
-@media (max-width: 540px) {
-  .profile-picture-card {
-    align-items: flex-start;
-    gap: 12px;
-    padding: 16px;
-  }
-  .profile-picture-preview {
-    width: 68px;
-    height: 68px;
-    flex-basis: 68px;
   }
 }
 </style>

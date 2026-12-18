@@ -2,18 +2,17 @@
 import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import BduIcon from '../components/common/BduIcon.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
 const menuOpen = ref(false)
 
-const displayName = computed(() => auth.user.value?.fullName || auth.user.value?.name || 'BDU Officer')
+const displayName = computed(() => auth.user.value?.fullName || auth.user.value?.name || 'CampusFind')
 const roleBadge = computed(() => (auth.isAdmin.value ? 'ADMIN' : 'OFFICER'))
 const initials = computed(() => {
   const parts = displayName.value.trim().split(/\s+/).filter(Boolean)
   if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-  return displayName.value.slice(0, 2).toUpperCase() || 'BD'
+  return displayName.value.slice(0, 2).toUpperCase() || 'CF'
 })
 
 function closeMenu() {
@@ -29,14 +28,10 @@ async function logout() {
 
 <template>
   <div class="admin-shell">
-  
     <header class="admin-header">
       <RouterLink class="admin-brand" to="/admin" @click="closeMenu">
-        <img src="/images/bdu-seal.jpg" alt="Bahir Dar University Seal" class="admin-brand__seal" />
-        <div>
-          <strong>BDU Lost and Found</strong>
-          <small>{{ roleBadge }} WORKSPACE</small>
-        </div>
+        <span class="admin-brand__mark">C</span>
+        <span>CampusFind <small>{{ roleBadge }}</small></span>
       </RouterLink>
 
       <button
@@ -46,53 +41,60 @@ async function logout() {
         aria-label="Toggle workspace navigation"
         @click="menuOpen = !menuOpen"
       >
-        <BduIcon :name="menuOpen ? 'close' : 'menu'" :size="18" />
+        ☰
       </button>
 
       <div class="admin-header__links">
-        <RouterLink class="admin-header__btn admin-header__btn--ghost" to="/dashboard">
-          My Dashboard
+        <RouterLink class="admin-header__home" to="/dashboard">
+          My dashboard
         </RouterLink>
-        <RouterLink class="admin-header__btn admin-header__btn--navy" to="/">
-          Public Site ↗
+        <RouterLink class="admin-header__home" to="/">
+          Public site ↗
         </RouterLink>
       </div>
     </header>
 
     <div class="admin-layout">
-      <aside class="admin-sidebar" :class="{ 'admin-sidebar--open': menuOpen }">
+      <aside
+        class="admin-sidebar"
+        :class="{ 'admin-sidebar--open': menuOpen }"
+      >
         <p class="admin-sidebar__label">OFFICER &amp; ADMIN WORKSPACE</p>
 
         <nav aria-label="Workspace navigation">
-          <RouterLink to="/admin" exact-active-class="admin-link--active" @click="closeMenu">
-            <span><BduIcon name="grid" :size="15" /></span> Overview
+          <RouterLink
+            to="/admin"
+            exact-active-class="admin-link--active"
+            @click="closeMenu"
+          >
+            <span>▦</span> Overview
           </RouterLink>
 
           <RouterLink to="/admin/items" @click="closeMenu">
-            <span><BduIcon name="box" :size="15" /></span> Item Reports
+            <span>◇</span> Item reports
           </RouterLink>
 
           <RouterLink to="/admin/claims" @click="closeMenu">
-            <span><BduIcon name="clipboard" :size="15" /></span> Claims Review
+            <span>▤</span> Claims review
           </RouterLink>
 
           <RouterLink to="/admin/handovers" @click="closeMenu">
-            <span><BduIcon name="handshake" :size="15" /></span> Handovers
+            <span>✦</span> Handovers
           </RouterLink>
 
           <template v-if="auth.isAdmin.value">
             <p class="admin-sidebar__section">ADMINISTRATION</p>
 
             <RouterLink to="/admin/users" @click="closeMenu">
-              <span><BduIcon name="users" :size="15" /></span> Users &amp; Roles
+              <span>♙</span> Users &amp; roles
             </RouterLink>
 
             <RouterLink to="/admin/catalog" @click="closeMenu">
-              <span><BduIcon name="layers" :size="15" /></span> Categories &amp; Locations
+              <span>◒</span> Categories &amp; locations
             </RouterLink>
 
             <RouterLink to="/admin/audit-logs" @click="closeMenu">
-              <span><BduIcon name="activity" :size="15" /></span> Audit Logs
+              <span>⌖</span> Audit logs
             </RouterLink>
           </template>
         </nav>
@@ -103,7 +105,9 @@ async function logout() {
             <strong>{{ displayName }}</strong>
             <small>{{ roleBadge }}</small>
           </div>
-          <button class="admin-logout" type="button" @click="logout">Log out</button>
+          <button class="admin-logout" type="button" @click="logout">
+            Log out
+          </button>
         </div>
       </aside>
 
@@ -116,140 +120,87 @@ async function logout() {
 
 <style scoped>
 .admin-shell {
-  --paper: #f1f5fb;
-  --surface: #fff;
-  --surface-soft: #eef3fa;
-  --ink: #0f2744;
-  --muted: #5a6e85;
-  --text-subtle: #64788e;
-  --line: #dbe4f0;
-  --bdu-blue: #0a468c;
-  --bdu-sky: #1672c6;
-  --bdu-light: #e8f1fb;
-  --shadow-sm: 0 4px 16px rgba(6, 45, 92, 0.06);
-  --shadow-md: 0 12px 32px rgba(6, 45, 92, 0.12);
   min-height: 100vh;
-  background: #f1f5fb;
-  color: var(--ink);
-}
-
-.admin-topbar {
-  background: linear-gradient(90deg, #05254d 0%, #093a75 100%);
-  color: #dbe8f8;
-  font-size: 11px;
-  padding: 7px 28px;
-}
-
-.admin-topbar__inner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.admin-topbar__inner span:first-child {
-  color: #f5bc1c;
-  font-style: italic;
-  font-weight: 600;
+  background: #f6f7f3;
+  color: #20332d;
 }
 
 .admin-header {
-  height: 70px;
+  height: 68px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 28px;
-  border-bottom: 1px solid var(--line);
-  background: #062d5c;
-  box-shadow: 0 2px 10px rgba(6, 45, 92, 0.05);
+  border-bottom: 1px solid #e6e8e0;
+  background: #fff;
 }
 
 .admin-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: #fff;
+  gap: 10px;
+  color: #20332d;
+  font: 700 15px Manrope, sans-serif;
   text-decoration: none;
 }
 
-:global(.dark-mode) .admin-brand {
-  color: #fff;
-}
-
-.admin-brand__seal {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--line);
-}
-
-.admin-brand strong {
-  display: block;
-  font: 800 15px Manrope, sans-serif;
+.admin-brand__mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: #315f4d;
   color: #fff;
 }
 
 .admin-brand small {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 2px 7px;
+  margin-left: 8px;
+  padding: 3px 7px;
   border-radius: 4px;
-  background: #e8f1fb;
-  color: var(--bdu-blue);
-  font: 700 9.5px 'DM Mono', monospace;
-  letter-spacing: 0.8px;
+  background: #edf1e6;
+  color: #315f4d;
+  font: 700 10px 'DM Mono', monospace;
+  letter-spacing: 1px;
 }
 
 .admin-header__links {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
 }
 
-.admin-header__btn {
-  padding: 8px 14px;
-  border-radius: 8px;
+.admin-header__home {
+  color: #315f4d;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.admin-header__btn--ghost {
-  background: var(--surface-soft);
-  color: var(--bdu-blue);
-  border: 1px solid var(--line);
-}
-
-.admin-header__btn--navy {
-  background: var(--bdu-navy);
-  color: #fff;
-}
-
 .admin-layout {
   display: grid;
-  grid-template-columns: 255px minmax(0, 1fr);
-  min-height: calc(100vh - 102px);
+  grid-template-columns: 245px minmax(0, 1fr);
+  min-height: calc(100vh - 68px);
 }
 
 .admin-sidebar {
   display: flex;
   flex-direction: column;
-  padding: 22px 14px 16px;
-  border-right: 1px solid var(--line);
-  background: #062d5c;
+  padding: 25px 14px 16px;
+  border-right: 1px solid #e6e8e0;
+  background: #fff;
 }
 
 .admin-sidebar__label,
 .admin-sidebar__section {
   margin: 0 12px 10px;
-  color: rgba(255, 255, 255, 0.72);
-  font: 700 10px 'DM Mono', monospace;
+  color: #96a097;
+  font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 
 .admin-sidebar__section {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .admin-sidebar nav {
@@ -260,39 +211,27 @@ async function logout() {
 .admin-sidebar nav a {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   padding: 11px 12px;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.88);
+  border-radius: 5px;
+  color: #66736b;
   font-size: 13px;
-  font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.15s, color 0.15s;
 }
 
 .admin-sidebar nav a span {
-  width: 18px;
-  color: rgba(255, 255, 255, 0.82);
+  width: 17px;
+  color: #89966f;
   text-align: center;
-  font-size: 15px;
+  font-size: 16px;
 }
 
-.admin-sidebar nav a:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
+.admin-sidebar nav a:hover,
 .admin-sidebar nav a.router-link-active,
 .admin-sidebar nav a.admin-link--active {
-  background: var(--bdu-navy);
-  color: #fff;
+  background: #edf1e6;
+  color: #315f4d;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--bdu-gold);
-}
-
-.admin-sidebar nav a.router-link-active span,
-.admin-sidebar nav a.admin-link--active span {
-  color: var(--bdu-gold);
 }
 
 .admin-sidebar__bottom {
@@ -301,21 +240,20 @@ async function logout() {
   gap: 10px;
   margin-top: auto;
   padding: 15px 8px 2px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid #eef0ea;
 }
 
 .admin-avatar {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: var(--bdu-navy);
-  border: 2px solid var(--bdu-gold);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
+  background: #e5ead7;
+  color: #315f4d;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .admin-user-meta {
@@ -333,59 +271,54 @@ async function logout() {
 
 .admin-user-meta strong {
   font-size: 12px;
-  color: var(--ink);
+  color: #20332d;
 }
 
 .admin-user-meta small {
   font-size: 10px;
-  color: var(--muted);
+  color: #7c877e;
 }
 
 .admin-logout {
   border: 0;
   background: transparent;
-  color: #b42318;
-  font-size: 11.5px;
+  color: #a44337;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .admin-content {
-  padding: 28px 34px 56px;
+  padding: 32px 36px 56px;
   min-width: 0;
 }
 
 .admin-menu-toggle {
   display: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-soft);
-  color: var(--ink);
-  width: 38px;
-  height: 38px;
-  font-size: 18px;
+  border: 0;
+  background: transparent;
+  color: #20332d;
+  font-size: 22px;
   cursor: pointer;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 820px) {
   .admin-layout {
     grid-template-columns: 1fr;
   }
 
   .admin-menu-toggle {
-    display: grid;
-    place-items: center;
+    display: block;
   }
 
-  .admin-header__links,
-  .admin-topbar {
+  .admin-header__links {
     display: none;
   }
 
   .admin-sidebar {
     display: none;
     border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid #e6e8e0;
   }
 
   .admin-sidebar--open {
@@ -393,7 +326,7 @@ async function logout() {
   }
 
   .admin-content {
-    padding: 22px 18px 44px;
+    padding: 24px 20px 44px;
   }
 }
 </style>
