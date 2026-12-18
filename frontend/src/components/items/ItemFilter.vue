@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, watch } from 'vue'
+import BduIcon from '../common/BduIcon.vue'
 
 const props = defineProps({
   categories: { type: Array, default: () => [] },
@@ -58,7 +59,7 @@ function resetFilters() {
 <template>
   <form class="item-filter" @submit.prevent="updateFilters">
     <label class="item-filter__search">
-      <span aria-hidden="true">⌕</span>
+      <span aria-hidden="true"><BduIcon name="search" :size="15" /></span>
       <input
         v-model.trim="filters.search"
         type="search"

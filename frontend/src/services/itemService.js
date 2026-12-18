@@ -18,22 +18,34 @@ const itemService = {
     return data
   },
 
+  async listPublic(params = {}) {
+    const { data } = await api.get('/public/items', { params: cleanParams(params) })
+    return data
+  },
+
   async search(params = {}) {
-    const query = cleanParams(params)
-    try {
-      const { data } = await api.get(`${resource}/search`, { params: query })
-      return data
-    } catch (error) {
-      if (error.status === 404) {
-        const { data } = await api.get(resource, { params: query })
-        return data
-      }
-      throw error
-    }
+    const query = cleanParams({ ...params, keyword: params.keyword ?? params.search })
+    delete query.search
+    const { data } = await api.get(resource, { params: query })
+    return data
   },
 
   async getById(id) {
+    const idValue = String(id)
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idValue)) {
+      return itemService.getByPublicId(idValue)
+    }
     const { data } = await api.get(`${resource}/${encodeURIComponent(id)}`)
+    return data
+  },
+
+  async getByPublicId(publicId) {
+    const { data } = await api.get(`/public/items/${encodeURIComponent(publicId)}`)
+    return data
+  },
+
+  async listMine() {
+    const { data } = await api.get(`${resource}/my`)
     return data
   },
 
@@ -101,8 +113,15 @@ const itemService = {
     return data
   },
 
+  async getLocationConfig() {
+    const { data } = await api.get('/locations/config')
+    return data
+  },
+
   async createLocation(payload) {
     const { data } = await api.post('/admin/locations', {
+      campusName: payload.campusName || null,
+      locationCategory: payload.locationCategory || 'OTHER',
       buildingName: payload.buildingName,
       roomNumber: payload.roomNumber || null,
       description: payload.description || null,

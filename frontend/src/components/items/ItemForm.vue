@@ -174,9 +174,11 @@ function submit() {
 .item-form {
   max-width: 760px;
   padding: 28px;
-  border: 1px solid #e7e7df;
-  border-radius: 8px;
-  background: white;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--bdu-blue);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
 .item-form__header {
@@ -185,20 +187,20 @@ function submit() {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #829064;
-  font: 10px 'DM Mono', monospace;
+  color: var(--bdu-sky);
+  font: 700 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 
 .item-form h2 {
   margin: 0;
-  color: #20332d;
-  font: 700 25px Manrope, sans-serif;
+  color: var(--ink);
+  font: 800 25px Manrope, sans-serif;
 }
 
 .item-form__header > p:last-child {
   margin: 8px 0 0;
-  color: #758078;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -208,24 +210,24 @@ function submit() {
   gap: 8px;
   margin-bottom: 20px;
   padding: 5px;
-  border: 1px solid #e7e7df;
-  border-radius: 6px;
-  background: #f6f6f1;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
 }
 
 .type-switch button {
   padding: 10px 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 7px;
   background: transparent;
-  color: #59655e;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .type-switch button.type-switch__active {
-  background: #315f4d;
+  background: var(--bdu-navy);
   color: #fff;
 }
 
@@ -261,21 +263,22 @@ function submit() {
 .item-form textarea {
   width: 100%;
   padding: 11px;
-  border: 1px solid #e0e3da;
-  border-radius: 5px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
   font: 400 13px 'DM Sans', sans-serif;
 }
 
 .item-form small {
-  color: #849087;
+  color: var(--muted);
   font-weight: 400;
   font-size: 11px;
 }
 
 .item-form__error {
   margin: 14px 0 0;
-  color: #a44337;
+  color: #b42318;
   font-size: 12px;
 }
 
@@ -287,10 +290,10 @@ function submit() {
 }
 
 .item-form__actions button {
-  padding: 11px 16px;
+  padding: 11px 18px;
   border: 0;
-  border-radius: 5px;
-  background: #315f4d;
+  border-radius: 8px;
+  background: var(--bdu-navy);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -298,8 +301,8 @@ function submit() {
 }
 
 .item-form__actions .item-form__cancel {
-  background: #eef0e9;
-  color: #314239;
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 
 @media (max-width: 650px) {

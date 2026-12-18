@@ -22,9 +22,10 @@ defineProps({
     type: String,
     default: 'No claims to show yet.',
   },
+  showCancel: { type: Boolean, default: false },
 })
 
-defineEmits(['view'])
+defineEmits(['view', 'cancel'])
 </script>
 
 <template>
@@ -38,7 +39,12 @@ defineEmits(['view'])
 
     <ul v-else>
       <li v-for="claim in claims" :key="claim.claimId ?? claim.id">
-        <ClaimCard :claim="claim" @view="$emit('view', $event)" />
+        <ClaimCard
+          :claim="claim"
+          :show-cancel="showCancel"
+          @view="$emit('view', $event)"
+          @cancel="$emit('cancel', $event)"
+        />
       </li>
     </ul>
   </section>

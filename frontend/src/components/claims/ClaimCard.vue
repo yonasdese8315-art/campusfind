@@ -7,9 +7,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  showCancel: { type: Boolean, default: false },
 })
 
-defineEmits(['view'])
+defineEmits(['view', 'cancel'])
 
 const itemTitle = computed(
   () => props.claim.itemName || props.claim.report?.itemName || props.claim.item?.itemName || props.claim.item?.name || `Report #${props.claim.reportId || '—'}`,
@@ -33,9 +34,19 @@ const claimStatus = computed(() => props.claim.claimStatus || props.claim.status
 
     <ClaimStatus :status="claimStatus" />
 
-    <button type="button" @click="$emit('view', claim)">
-      View claim <span aria-hidden="true">→</span>
-    </button>
+    <div class="claim-card__actions">
+      <button type="button" @click="$emit('view', claim)">
+        View claim <span aria-hidden="true">→</span>
+      </button>
+      <button
+        v-if="showCancel && claimStatus === 'PENDING'"
+        class="claim-card__cancel"
+        type="button"
+        @click="$emit('cancel', claim)"
+      >
+        Cancel claim
+      </button>
+    </div>
   </article>
 </template>
 
@@ -68,6 +79,16 @@ const claimStatus = computed(() => props.claim.claimStatus || props.claim.status
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.claim-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.claim-card .claim-card__cancel {
+  border-color: #ead9d5;
+  background: #fff8f6;
+  color: #9a493d;
 }
 @media (max-width: 560px) {
   .claim-card { align-items: flex-start; flex-direction: column; }

@@ -95,17 +95,17 @@ async function loadLogs() {
 
 <style scoped>
 .eyebrow {
-  color: #829064;
-  font: 10px 'DM Mono', monospace;
+  color: var(--bdu-sky);
+  font: 700 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 h1 {
   margin: 8px 0;
-  color: #20332d;
-  font: 700 30px Manrope, sans-serif;
+  color: var(--ink);
+  font: 800 30px Manrope, sans-serif;
 }
 .intro {
-  color: #77817b;
+  color: var(--muted);
   font-size: 13px;
 }
 .audit-toolbar {
@@ -118,32 +118,34 @@ h1 {
   flex: 1 1 200px;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid #dfe3d9;
-  border-radius: 5px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12px;
 }
 .audit-toolbar button {
   height: 40px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 5px;
-  background: #315f4d;
+  border-radius: 8px;
+  background: var(--bdu-navy);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 .audit-toolbar button.secondary {
-  border: 1px solid #dfe3d9;
-  background: #fff;
-  color: #315f4d;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--bdu-blue);
 }
 .table-wrap {
   overflow: auto;
-  border: 1px solid #e5e8de;
-  border-radius: 7px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 table {
   width: 100%;
@@ -153,12 +155,12 @@ table {
 th,
 td {
   padding: 12px 14px;
-  border-bottom: 1px solid #eef0ea;
+  border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
 th {
-  background: #f6f7f3;
-  color: #758078;
+  background: var(--surface-soft);
+  color: var(--muted);
   font-size: 10px;
   text-transform: uppercase;
 }
@@ -166,19 +168,19 @@ th {
   display: inline-block;
   padding: 3px 8px;
   border-radius: 4px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: var(--bdu-navy);
   font: 700 10px 'DM Mono', monospace;
 }
 .table-state {
   padding: 40px;
-  border: 1px dashed #d8ddd0;
-  border-radius: 7px;
-  color: #77817b;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
   text-align: center;
 }
 .error {
-  color: #a44337;
+  color: #b42318;
   font-size: 12px;
 }
 </style>

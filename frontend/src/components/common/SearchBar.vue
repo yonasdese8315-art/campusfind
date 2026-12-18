@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import BduIcon from './BduIcon.vue'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -33,7 +34,7 @@ function clearSearch() {
 
 <template>
   <form class="search-bar" role="search" @submit.prevent="submitSearch">
-    <span class="search-bar__icon" aria-hidden="true">⌕</span>
+    <span class="search-bar__icon" aria-hidden="true"><BduIcon name="search" :size="15" /></span>
 
     <input
         v-model="query"

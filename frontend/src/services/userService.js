@@ -16,6 +16,13 @@ const userService = {
     return data
   },
 
+  async uploadProfileImage(file) {
+    const formData = new FormData()
+    formData.append('file', file)
+    const { data } = await api.post('/users/me/profile-image', formData)
+    return data
+  },
+
   async changePassword(payload) {
     const { data } = await api.put('/users/me/password', {
       currentPassword: payload.currentPassword,

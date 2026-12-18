@@ -88,17 +88,17 @@ function viewItem(item) {
 
 <style scoped>
 .eyebrow {
-  color: #829064;
-  font: 10px 'DM Mono', monospace;
+  color: var(--bdu-sky);
+  font: 700 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .management-page h1 {
   margin: 8px 0;
-  color: #20332d;
-  font: 700 30px Manrope, sans-serif;
+  color: var(--ink);
+  font: 800 30px Manrope, sans-serif;
 }
 .intro {
-  color: #77817b;
+  color: var(--muted);
   font-size: 13px;
 }
 .toolbar {
@@ -119,9 +119,10 @@ function viewItem(item) {
 .filters select {
   height: 38px;
   padding: 0 11px;
-  border: 1px solid #dfe3d9;
-  border-radius: 5px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12px;
 }
 .filters input {
@@ -132,15 +133,15 @@ function viewItem(item) {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #77817b;
+  color: var(--muted);
   font-size: 11px;
 }
 .meta button {
-  padding: 8px 12px;
-  border: 1px solid #dfe3d9;
-  border-radius: 5px;
-  background: #fff;
-  color: #315f4d;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--bdu-blue);
   font-weight: 700;
   cursor: pointer;
 }

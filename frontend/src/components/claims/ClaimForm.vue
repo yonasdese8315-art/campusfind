@@ -27,7 +27,7 @@ function chooseProofFile(event) {
 
 function submitClaim() {
   emit('submit', {
-    reportId: props.item?.reportId ?? props.item?.id ?? null,
+    reportPublicId: props.item?.publicId ?? null,
     proofDescription: form.proofDescription.trim(),
     proofFile: proofFile.value,
   })
@@ -76,7 +76,7 @@ function submitClaim() {
       Supporting evidence file <span class="optional">(optional — receipt, photo, ID)</span>
       <input
         type="file"
-        accept="image/png,image/jpeg,image/webp,application/pdf"
+        accept="image/png,image/jpeg,application/pdf"
         @change="chooseProofFile"
       />
     </label>

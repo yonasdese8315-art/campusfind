@@ -12,6 +12,11 @@ const routes = [
         component: () => import('../views/HomeView.vue'),
       },
       {
+        path: 'contact',
+        name: 'Contact',
+        component: () => import('../views/ContactView.vue'),
+      },
+      {
         path: 'login',
         name: 'Login',
         meta: { guestOnly: true },
@@ -128,7 +133,10 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to) {
+    if (to.hash) {
+      return { el: to.hash, behavior: 'smooth', top: 96 }
+    }
     return { top: 0 }
   },
 })

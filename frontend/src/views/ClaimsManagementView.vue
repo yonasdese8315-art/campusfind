@@ -30,7 +30,7 @@ async function loadClaims() {
 
 function openClaim(claim) {
   selectedClaim.value = claim
-  verificationNote.value = claim.verificationNote || ''
+  verificationNote.value = claim.reviewNote || claim.verificationNote || ''
   actionError.value = ''
 }
 
@@ -38,7 +38,7 @@ async function decideClaim(decision) {
   if (!selectedClaim.value) return
   updating.value = true
   actionError.value = ''
-  const id = selectedClaim.value.claimId ?? selectedClaim.value.id
+  const id = selectedClaim.value.publicId ?? selectedClaim.value.claimId ?? selectedClaim.value.id
   try {
     const updated = await claimService.decide(id, {
       decision,
@@ -46,12 +46,12 @@ async function decideClaim(decision) {
     })
     const merged = updated || {
       ...selectedClaim.value,
-      claimStatus: decision,
+      status: decision,
       status: decision,
       verificationNote: verificationNote.value,
     }
     selectedClaim.value = merged
-    const index = claims.value.findIndex((c) => (c.claimId ?? c.id) === id)
+    const index = claims.value.findIndex((c) => (c.publicId ?? c.claimId ?? c.id) === id)
     if (index !== -1) claims.value[index] = merged
   } catch (requestError) {
     actionError.value = requestError.message
@@ -63,7 +63,7 @@ async function decideClaim(decision) {
 
 <template>
   <section class="claims-admin">
-    <p class="eyebrow">OFFICER &amp; ADMIN WORKSPACE</p>
+    <p class="eyebrow">OFFICER WORKSPACE</p>
     <h1>Pending claims review</h1>
     <p class="intro">
       Inspect ownership evidence submitted by claimants and approve or reject with a verification note.
@@ -86,11 +86,11 @@ async function decideClaim(decision) {
     <div v-if="selectedClaim" class="modal-backdrop" @click.self="selectedClaim = null">
       <section class="claim-dialog" role="dialog" aria-modal="true" aria-labelledby="claim-title">
         <button class="close" type="button" aria-label="Close claim details" @click="selectedClaim = null">×</button>
-        <p class="eyebrow">CLAIM #{{ selectedClaim.claimId ?? selectedClaim.id }}</p>
+        <p class="eyebrow">CLAIM {{ selectedClaim.publicId ?? selectedClaim.publicId ?? selectedClaim.claimId ?? selectedClaim.id }}</p>
         <h2 id="claim-title">
           {{ selectedClaim.itemName || selectedClaim.report?.itemName || `Report #${selectedClaim.reportId || '—'}` }}
         </h2>
-        <ClaimStatus :status="selectedClaim.claimStatus || selectedClaim.status" />
+        <ClaimStatus :status="selectedClaim.status || selectedClaim.claimStatus" />
 
         <dl>
           <div>
@@ -108,7 +108,7 @@ async function decideClaim(decision) {
           </div>
           <div>
             <dt>Proof description</dt>
-            <dd>{{ selectedClaim.proofDescription || selectedClaim.proof || 'No proof description provided.' }}</dd>
+            <dd>{{ selectedClaim.verificationAnswer || selectedClaim.proofDescription || selectedClaim.proof || 'No proof description provided.' }}</dd>
           </div>
           <div v-if="selectedClaim.proofFilePath">
             <dt>Evidence file</dt>
@@ -130,9 +130,9 @@ async function decideClaim(decision) {
 
         <div class="claim-actions">
           <RouterLink
-            v-if="String(selectedClaim.claimStatus || selectedClaim.status).toUpperCase() === 'APPROVED'"
+            v-if="String(selectedClaim.status || selectedClaim.claimStatus).toUpperCase() === 'APPROVED'"
             class="handover-link"
-            :to="{ name: 'HandoverManagement', query: { claimId: selectedClaim.claimId ?? selectedClaim.id } }"
+            :to="{ name: 'HandoverManagement', query: { claimId: selectedClaim.publicId, reportPublicId: selectedClaim.reportPublicId } }"
           >
             Record physical handover →
           </RouterLink>
@@ -150,17 +150,17 @@ async function decideClaim(decision) {
 
 <style scoped>
 .eyebrow {
-  color: #829064;
-  font: 10px 'DM Mono', monospace;
+  color: var(--bdu-sky);
+  font: 700 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .claims-admin h1 {
   margin: 8px 0;
-  color: #20332d;
-  font: 700 30px Manrope, sans-serif;
+  color: var(--ink);
+  font: 800 30px Manrope, sans-serif;
 }
 .intro {
-  color: #77817b;
+  color: var(--muted);
   font-size: 13px;
 }
 .toolbar {
@@ -168,39 +168,40 @@ async function decideClaim(decision) {
   justify-content: space-between;
   align-items: center;
   margin: 24px 0 14px;
-  color: #77817b;
+  color: var(--muted);
   font-size: 11px;
 }
 .toolbar button {
-  padding: 8px 12px;
-  border: 1px solid #dfe3d9;
-  border-radius: 5px;
-  background: #fff;
-  color: #315f4d;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--bdu-blue);
   font-weight: 700;
   cursor: pointer;
 }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 60;
   display: grid;
   place-items: center;
   padding: 18px;
-  background: #15221dcc;
+  background: rgba(6, 28, 56, 0.72);
 }
 .claim-dialog {
   position: relative;
   width: min(100%, 560px);
   padding: 26px;
-  border-radius: 9px;
-  background: #faf9f6;
-  box-shadow: 0 18px 60px #0003;
+  border-radius: 14px;
+  border-top: 4px solid var(--bdu-blue);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 .claim-dialog h2 {
   margin: 8px 0 12px;
-  color: #20332d;
-  font: 700 22px Manrope, sans-serif;
+  color: var(--ink);
+  font: 800 22px Manrope, sans-serif;
 }
 .claim-dialog dl {
   display: grid;
@@ -256,17 +257,17 @@ async function decideClaim(decision) {
   gap: 9px;
 }
 .claim-actions button {
-  padding: 10px 14px;
+  padding: 10px 15px;
   border: 0;
-  border-radius: 5px;
-  background: #315f4d;
+  border-radius: 8px;
+  background: var(--bdu-navy);
   color: white;
   font-weight: 700;
   cursor: pointer;
 }
 .claim-actions button:nth-of-type(1) {
-  background: #fbe9e6;
-  color: #a44337;
+  background: #fef3f2;
+  color: #b42318;
 }
 .claim-actions button:disabled {
   opacity: 0.6;
@@ -274,7 +275,7 @@ async function decideClaim(decision) {
 }
 .handover-link {
   margin-right: auto;
-  color: #315f4d;
+  color: var(--bdu-blue);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;

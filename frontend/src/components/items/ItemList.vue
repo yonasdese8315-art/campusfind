@@ -1,6 +1,7 @@
 <script setup>
 import ItemCard from './ItemCard.vue'
 import LoadingSpinner from '../common/LoadingSpinner.vue'
+import BduIcon from '../common/BduIcon.vue'
 
 defineProps({
   items: { type: Array, default: () => [] },
@@ -30,7 +31,7 @@ defineEmits(['view', 'claim'])
     </div>
 
     <div v-else-if="items.length === 0" class="item-list__state">
-      <span aria-hidden="true">⌕</span>
+      <BduIcon name="search" :size="28" />
       <h2>{{ emptyTitle }}</h2>
       <p>{{ emptyMessage }}</p>
     </div>
@@ -38,7 +39,7 @@ defineEmits(['view', 'claim'])
     <div v-else class="item-list__grid">
       <ItemCard
         v-for="item in items"
-        :key="item.reportId ?? item.id"
+        :key="item.publicId ?? item.reportId ?? item.id"
         :item="item"
         @view="$emit('view', $event)"
         @claim="$emit('claim', $event)"

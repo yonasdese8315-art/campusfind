@@ -45,7 +45,7 @@ export function useItemBoard(reportType) {
     loading.value = true
     error.value = ''
     try {
-      const result = await itemService.list({
+      const result = await itemService.listPublic({
         reportType,
         categoryId: filters.categoryId || undefined,
         locationId: filters.locationId || undefined,
@@ -97,11 +97,11 @@ export function useItemBoard(reportType) {
   })
 
   function viewItem(item) {
-    router.push({ name: 'ItemDetails', params: { id: item.reportId ?? item.id } })
+    router.push({ name: 'ItemDetails', params: { id: item.publicId ?? item.reportId ?? item.id } })
   }
 
   function claimItem(item) {
-    const id = item.reportId ?? item.id
+    const id = item.publicId ?? item.reportId ?? item.id
     if (!auth.isAuthenticated.value) {
       router.push({ name: 'Login', query: { redirect: `/items/${id}` } })
       return
