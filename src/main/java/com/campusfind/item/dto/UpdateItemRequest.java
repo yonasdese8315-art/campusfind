@@ -12,6 +12,26 @@ public record UpdateItemRequest(
         @NotBlank @Size(max = 1000) String description,
         @NotNull Integer categoryId,
         Integer locationId,
-        @NotNull @PastOrPresent LocalDate incidentDate
+        @Size(max = 150) String locationDetail,
+        @NotNull @PastOrPresent LocalDate incidentDate,
+        @Size(max = 1000) String verificationDetails
 ) {
+    public UpdateItemRequest(
+            String itemName,
+            String description,
+            Integer categoryId,
+            Integer locationId,
+            LocalDate incidentDate) {
+        this(itemName, description, categoryId, locationId, null, incidentDate, null);
+    }
+
+    public UpdateItemRequest(
+            String itemName,
+            String description,
+            Integer categoryId,
+            Integer locationId,
+            String locationDetail,
+            LocalDate incidentDate) {
+        this(itemName, description, categoryId, locationId, locationDetail, incidentDate, null);
+    }
 }

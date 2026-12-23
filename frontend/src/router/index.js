@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 const routes = [
@@ -22,6 +22,24 @@ const routes = [
         name: 'Register',
         meta: { guestOnly: true },
         component: () => import('../views/RegisterView.vue'),
+      },
+      {
+        path: 'forgot-password',
+        name: 'ForgotPassword',
+        meta: { public: true },
+        component: () => import('../views/ForgotPassword.vue'),
+      },
+      {
+        path: 'oauth2/callback',
+        name: 'OAuth2Callback',
+        meta: { public: true },
+        component: () => import('../views/OAuth2CallbackView.vue'),
+      },
+      {
+        path: 'contact',
+        name: 'Contact',
+        meta: { public: true },
+        component: () => import('../views/Contact.vue'),
       },
       {
         path: 'lost-items',
@@ -57,10 +75,22 @@ const routes = [
         component: () => import('../views/MyClaimsView.vue'),
       },
       {
+        path: 'my-reports',
+        name: 'MyReports',
+        meta: { requiresAuth: true },
+        component: () => import('../views/MyReportsView.vue'),
+      },
+      {
         path: 'notifications',
         name: 'Notifications',
         meta: { requiresAuth: true },
         component: () => import('../views/NotificationsView.vue'),
+      },
+      {
+        path: 'messages',
+        name: 'Messages',
+        meta: { requiresAuth: true },
+        component: () => import('../views/ConversationsView.vue'),
       },
       {
         path: 'profile',
@@ -101,7 +131,7 @@ const routes = [
       },
       {
         path: 'users',
-        name: 'UserManagement',
+        name: 'AdminUsers',
         meta: { requiresAdmin: true },
         component: () => import('../views/UserManagementView.vue'),
       },
@@ -117,6 +147,11 @@ const routes = [
         meta: { requiresAdmin: true },
         component: () => import('../views/AuditLogsView.vue'),
       },
+      {
+        path: 'support-messages',
+        name: 'SupportMessages',
+        component: () => import('../views/SupportMessagesView.vue'),
+      },
     ],
   },
   {
@@ -125,55 +160,66 @@ const routes = [
   },
 ]
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-  scrollBehavior() {
-    return { top: 0 }
-  },
-})
+export function createCampusFindRouter(history =
+  (typeof window !== 'undefined' ? createWebHistory() : createMemoryHistory())) {
+  const router = createRouter({
+    history,
+    routes,
+    scrollBehavior(to) {
+      if (to.hash) return { el: to.hash, top: 94, behavior: 'smooth' }
+      return { top: 0 }
+    },
+  })
 
-router.beforeEach(async (to) => {
-  const auth = useAuthStore()
+  router.beforeEach(async (to) => {
+    const auth = useAuthStore()
 
-  if (auth.token.value && !auth.initialized.value) {
-    await auth.initialize()
-  }
+    if (to.matched.some((record) => record.meta.public)) {
+      return true
+    }
 
-  const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
-  const requiresOfficer = to.matched.some((record) => record.meta.requiresOfficer)
-  const requiresAdmin = to.matched.some((record) => record.meta.requiresAdmin)
-  const guestOnly = to.matched.some((record) => record.meta.guestOnly)
+    if (auth.token.value && !auth.initialized.value) {
+      await auth.initialize()
+    }
 
-  if (guestOnly && auth.isAuthenticated.value) {
-    return { name: 'Dashboard' }
-  }
+    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
+    const requiresOfficer = to.matched.some((record) => record.meta.requiresOfficer)
+    const requiresAdmin = to.matched.some((record) => record.meta.requiresAdmin)
+    const guestOnly = to.matched.some((record) => record.meta.guestOnly)
 
-  if (!requiresAuth && !requiresOfficer && !requiresAdmin) {
+    if (guestOnly && auth.isAuthenticated.value) {
+      return { name: 'Dashboard' }
+    }
+
+    if (!requiresAuth && !requiresOfficer && !requiresAdmin) {
+      return true
+    }
+
+    if (!auth.isAuthenticated.value) {
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+
+    if (!auth.user.value) {
+      await auth.initialize()
+    }
+
+    if (!auth.user.value) {
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+
+    if (requiresAdmin && !auth.isAdmin.value) {
+      return auth.isOfficer.value ? { name: 'AdminDashboard' } : { name: 'Dashboard' }
+    }
+
+    if (requiresOfficer && !auth.isOfficer.value && !auth.isAdmin.value) {
+      return { name: 'Dashboard' }
+    }
+
     return true
-  }
+  })
 
-  if (!auth.isAuthenticated.value) {
-    return { name: 'Login', query: { redirect: to.fullPath } }
-  }
+  return router
+}
 
-  if (!auth.user.value) {
-    await auth.initialize()
-  }
-
-  if (!auth.user.value) {
-    return { name: 'Login', query: { redirect: to.fullPath } }
-  }
-
-  if (requiresAdmin && !auth.isAdmin.value) {
-    return auth.isOfficer.value ? { name: 'AdminDashboard' } : { name: 'Dashboard' }
-  }
-
-  if (requiresOfficer && !auth.isOfficer.value) {
-    return { name: 'Dashboard' }
-  }
-
-  return true
-})
-
+const router = createCampusFindRouter()
 export default router

@@ -1,294 +1,227 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import handoverService from '../services/handoverService'
 import itemService from '../services/itemService'
+import claimService from '../services/claimService'
+import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
-
+const auth = useAuthStore()
+const isOfficer = auth.isOfficer.value
 const locations = ref([])
+const claims = ref([])
+const receiptQueue = ref([])
 const handovers = ref([])
-const lookupId = ref('')
-const lookupResult = ref(null)
-const lookupError = ref('')
-
+const loading = ref(true)
 const submitting = ref(false)
-const submitError = ref('')
-const submitSuccess = ref('')
+const error = ref('')
+const success = ref('')
 
 const form = reactive({
-  claimId: route.query.claimId ? String(route.query.claimId) : '',
-  locationId: '',
-  handoverDate: new Date().toISOString().slice(0, 16),
-  handoverNote: '',
+  handoverType: route.query.reportPublicId ? 'RECEIVED' : 'RELEASED',
+  reportPublicId: String(route.query.reportPublicId || ''),
+  claimPublicId: String(route.query.claimPublicId || ''),
+  officeId: '',
+  giverName: '',
+  recipientName: '',
+  identityVerified: false,
+  notes: '',
 })
 
-onMounted(async () => {
-  const [locRes, listRes] = await Promise.allSettled([
-    itemService.getLocations(),
-    handoverService.list(),
-  ])
-  if (locRes.status === 'fulfilled') {
-    locations.value = Array.isArray(locRes.value)
-      ? locRes.value
-      : locRes.value?.content || locRes.value?.locations || []
-  }
-  if (listRes.status === 'fulfilled') {
-    handovers.value = Array.isArray(listRes.value)
-      ? listRes.value
-      : listRes.value?.content || listRes.value?.handovers || []
-  }
-})
+const selectedClaim = computed(() => claims.value.find((claim) => claim.publicId === form.claimPublicId))
+const selectedReport = computed(() => receiptQueue.value.find((report) => report.publicId === form.reportPublicId))
+const officerName = computed(() => auth.user.value?.fullName || auth.user.value?.name || '')
 
-async function recordHandover() {
-  submitting.value = true
-  submitError.value = ''
-  submitSuccess.value = ''
+function list(result, key) {
+  if (Array.isArray(result)) return result
+  return result?.[key] || result?.content || []
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
   try {
-    const created = await handoverService.create({
-      claimId: form.claimId,
-      locationId: form.locationId || null,
-      handoverDate: form.handoverDate || null,
-      handoverNote: form.handoverNote,
-    })
-    submitSuccess.value = `Handover recorded successfully${created?.handoverId ? ` (ID #${created.handoverId})` : ''}. The item status is now RETURNED.`
-    if (created) handovers.value.unshift(created)
-    form.claimId = ''
-    form.handoverNote = ''
+    const locationRequest = itemService.getLocations()
+    const handoverRequest = isOfficer ? handoverService.listMine() : handoverService.listAll()
+    const [locationResult, handoverResult] = await Promise.all([locationRequest, handoverRequest])
+    locations.value = list(locationResult, 'locations')
+    handovers.value = list(handoverResult, 'handovers')
+    if (isOfficer) {
+      const [claimResult, reportResult] = await Promise.all([
+        claimService.listApprovedAwaitingCollection(),
+        itemService.listFoundReportsAwaitingReceipt(),
+      ])
+      claims.value = list(claimResult, 'claims')
+      receiptQueue.value = list(reportResult, 'items')
+      if (form.claimPublicId) selectClaim(form.claimPublicId)
+      if (form.reportPublicId) selectReport(form.reportPublicId)
+    }
   } catch (requestError) {
-    submitError.value = requestError.message
+    error.value = requestError.message
   } finally {
-    submitting.value = false
+    loading.value = false
   }
 }
 
-async function searchHandover() {
-  if (!lookupId.value) return
-  lookupError.value = ''
-  lookupResult.value = null
+onMounted(load)
+
+function selectClaim(publicId) {
+  form.claimPublicId = publicId
+  const claim = claims.value.find((entry) => entry.publicId === publicId)
+  if (!claim) return
+  form.reportPublicId = claim.reportPublicId
+  form.giverName = officerName.value
+  form.recipientName = claim.claimantName || ''
+}
+
+function selectReport(publicId) {
+  form.reportPublicId = publicId
+  const report = receiptQueue.value.find((entry) => entry.publicId === publicId)
+  if (!report) return
+  form.claimPublicId = ''
+  form.giverName = report.reporterName || ''
+  form.recipientName = officerName.value
+}
+
+async function recordHandover() {
+  if (!isOfficer) return
+  submitting.value = true
+  error.value = ''
+  success.value = ''
   try {
-    lookupResult.value = await handoverService.getById(lookupId.value)
+    await handoverService.create(form)
+    success.value = form.handoverType === 'RELEASED'
+      ? 'Physical release recorded. The report is now marked returned.'
+      : 'Item received into office custody and made available for claims.'
+    form.claimPublicId = ''
+    form.reportPublicId = ''
+    form.giverName = ''
+    form.recipientName = ''
+    form.identityVerified = false
+    form.notes = ''
+    await load()
   } catch (requestError) {
-    lookupError.value = requestError.message
+    error.value = requestError.message
+  } finally {
+    submitting.value = false
   }
 }
 </script>
 
 <template>
   <section class="handover-page">
-    <p class="eyebrow">OFFICER &amp; ADMIN WORKSPACE</p>
+    <p class="eyebrow">{{ isOfficer ? 'OFFICER WORKSPACE' : 'ADMIN OVERSIGHT' }}</p>
     <h1>Physical item handovers</h1>
     <p class="intro">
-      Record the physical return of an item for an <strong>APPROVED</strong> claim. Each approved claim can have at most one handover record, which transitions the report status to <strong>RETURNED</strong>.
+      Record receipt into office custody or the verified release of an approved claim. Every transition is stored in the item history.
     </p>
 
-    <div class="handover-grid">
-      <form class="card" @submit.prevent="recordHandover">
-        <h2>Record handover</h2>
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="success" class="success" role="status">{{ success }}</p>
+    <p v-if="loading" role="status">Loading handover records…</p>
 
-        <label>
-          Approved Claim ID <span>*</span>
-          <input
-            v-model.trim="form.claimId"
-            type="number"
-            min="1"
-            required
-            placeholder="e.g. 12"
-          />
-        </label>
+    <form v-if="isOfficer" class="card" @submit.prevent="recordHandover">
+      <h2>Record an item transfer</h2>
+      <label>
+        Transfer type <span>*</span>
+        <select v-model="form.handoverType" required @change="form.reportPublicId = ''; form.claimPublicId = ''">
+          <option value="RECEIVED">Receive found item into office</option>
+          <option value="RELEASED">Release approved claim to claimant</option>
+        </select>
+      </label>
 
-        <label>
-          Handover location
-          <select v-model="form.locationId">
-            <option value="">Select campus location (optional)</option>
-            <option
-              v-for="loc in locations"
-              :key="loc.locationId ?? loc.id"
-              :value="loc.locationId ?? loc.id"
-            >
-              {{ loc.buildingName }}{{ loc.roomNumber ? ` — ${loc.roomNumber}` : '' }}
-            </option>
-          </select>
-        </label>
+      <label v-if="form.handoverType === 'RECEIVED'">
+        Found report awaiting receipt <span>*</span>
+        <select v-model="form.reportPublicId" required @change="selectReport(form.reportPublicId)">
+          <option value="">Select report</option>
+          <option v-for="report in receiptQueue" :key="report.publicId" :value="report.publicId">
+            {{ report.itemName }} · {{ report.publicId }}
+          </option>
+        </select>
+      </label>
 
-        <label>
-          Handover date &amp; time
-          <input v-model="form.handoverDate" type="datetime-local" />
-        </label>
+      <label v-else>
+        Approved claim awaiting collection <span>*</span>
+        <select v-model="form.claimPublicId" required @change="selectClaim(form.claimPublicId)">
+          <option value="">Select approved claim</option>
+          <option v-for="claim in claims" :key="claim.publicId" :value="claim.publicId">
+            {{ claim.itemName }} · {{ claim.claimantName }}
+          </option>
+        </select>
+      </label>
 
-        <label>
-          Handover note
-          <textarea
-            v-model.trim="form.handoverNote"
-            rows="3"
-            maxlength="500"
-            placeholder="e.g. Verified student ID card at Campus Security Office desk."
-          />
-        </label>
+      <p v-if="selectedClaim || selectedReport" class="selected-item">
+        Report UUID: {{ form.reportPublicId }}
+        <span v-if="selectedClaim"> · Claimant: {{ selectedClaim.claimantName }}</span>
+        <span v-else> · {{ selectedReport?.itemName }}</span>
+      </p>
 
-        <p v-if="submitError" class="error" role="alert">{{ submitError }}</p>
-        <p v-if="submitSuccess" class="success" role="status">{{ submitSuccess }}</p>
+      <label>
+        Campus office location <span>*</span>
+        <select v-model="form.officeId" required>
+          <option value="">Select location</option>
+          <option v-for="location in locations" :key="location.locationId" :value="location.locationId">
+            {{ location.buildingName }}{{ location.roomNumber ? ` — ${location.roomNumber}` : '' }}
+          </option>
+        </select>
+      </label>
 
-        <button class="button" type="submit" :disabled="submitting">
-          {{ submitting ? 'Recording…' : 'Record physical handover' }}
-        </button>
-      </form>
-
-      <div class="side-column">
-        <form class="card" @submit.prevent="searchHandover">
-          <h2>Lookup handover record</h2>
-          <div class="lookup-row">
-            <input v-model.trim="lookupId" type="number" min="1" required placeholder="Handover ID" />
-            <button type="submit">Lookup</button>
-          </div>
-          <p v-if="lookupError" class="error" role="alert">{{ lookupError }}</p>
-          <dl v-if="lookupResult" class="lookup-details">
-            <div><dt>Handover ID</dt><dd>#{{ lookupResult.handoverId ?? lookupResult.id }}</dd></div>
-            <div><dt>Claim ID</dt><dd>#{{ lookupResult.claimId }}</dd></div>
-            <div><dt>Officer</dt><dd>{{ lookupResult.officerName || lookupResult.officerUserId || '—' }}</dd></div>
-            <div><dt>Date</dt><dd>{{ lookupResult.handoverDate || '—' }}</dd></div>
-            <div><dt>Note</dt><dd>{{ lookupResult.handoverNote || '—' }}</dd></div>
-          </dl>
-        </form>
-
-        <section v-if="handovers.length" class="card">
-          <h2>Recent handovers</h2>
-          <ul class="handover-list">
-            <li v-for="h in handovers" :key="h.handoverId ?? h.id">
-              <strong>Handover #{{ h.handoverId ?? h.id }} · Claim #{{ h.claimId }}</strong>
-              <small>{{ h.handoverNote || 'Completed' }}</small>
-            </li>
-          </ul>
-        </section>
+      <div class="name-fields">
+        <label>Item giver <span>*</span><input v-model.trim="form.giverName" required maxlength="120" /></label>
+        <label>Item recipient <span>*</span><input v-model.trim="form.recipientName" required maxlength="120" /></label>
       </div>
-    </div>
+
+      <label v-if="form.handoverType === 'RELEASED'" class="check-row">
+        <input v-model="form.identityVerified" type="checkbox" required />
+        Claimant identity has been checked in person
+      </label>
+      <label>Handover notes<textarea v-model.trim="form.notes" rows="3" maxlength="1000" /></label>
+      <button class="button" type="submit" :disabled="submitting">
+        {{ submitting ? 'Recording…' : 'Record transfer' }}
+      </button>
+    </form>
+
+    <p v-else class="read-only">Administrative view only. Physical item transfers can be recorded by an officer.</p>
+
+    <section class="card records">
+      <h2>{{ isOfficer ? 'My recent transfers' : 'All item transfers' }}</h2>
+      <p v-if="!loading && handovers.length === 0" class="empty">No handovers recorded.</p>
+      <ul v-else>
+        <li v-for="handover in handovers" :key="handover.publicId">
+          <strong>{{ handover.handoverType }} · {{ handover.itemName }}</strong>
+          <span>{{ handover.officeName || 'Location not recorded' }} · {{ handover.handoverDate || 'Date unavailable' }}</span>
+          <small>{{ handover.officerName }} · {{ handover.giverName }} → {{ handover.recipientName }}</small>
+          <small v-if="handover.notes">{{ handover.notes }}</small>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
 <style scoped>
-.eyebrow {
-  color: #829064;
-  font: 10px 'DM Mono', monospace;
-  letter-spacing: 1px;
-}
-h1 {
-  margin: 8px 0;
-  color: #20332d;
-  font: 700 30px Manrope, sans-serif;
-}
-.intro {
-  color: #77817b;
-  font-size: 13px;
-  max-width: 680px;
-  line-height: 1.6;
-}
-.handover-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 20px;
-  margin-top: 24px;
-  align-items: start;
-}
-.side-column {
-  display: grid;
-  gap: 20px;
-}
-.card {
-  padding: 24px;
-  border: 1px solid #e5e8de;
-  border-radius: 8px;
-  background: #fff;
-}
-.card h2 {
-  margin: 0 0 16px;
-  color: #20332d;
-  font: 700 18px Manrope, sans-serif;
-}
-.card label {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
-  color: #34453b;
-  font-size: 12px;
-  font-weight: 700;
-}
-.card label span {
-  color: #a44337;
-}
-.card input,
-.card select,
-.card textarea {
-  width: 100%;
-  padding: 10px 11px;
-  border: 1px solid #dfe3d9;
-  border-radius: 5px;
-  background: #fff;
-  font: 400 13px 'DM Sans', sans-serif;
-}
-.lookup-row {
-  display: flex;
-  gap: 8px;
-}
-.lookup-row button {
-  padding: 0 14px;
-  border: 0;
-  border-radius: 5px;
-  background: #315f4d;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.lookup-details {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0 0;
-}
-.lookup-details div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #eef0ea;
-  font-size: 12px;
-}
-.lookup-details dt {
-  color: #77817b;
-}
-.lookup-details dd {
-  margin: 0;
-  color: #20332d;
-  font-weight: 600;
-}
-.handover-list {
-  display: grid;
-  gap: 10px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.handover-list li {
-  display: grid;
-  gap: 3px;
-  padding: 10px;
-  border-radius: 6px;
-  background: #f6f7f3;
-  font-size: 12px;
-}
-.handover-list small {
-  color: #77817b;
-}
-.error {
-  color: #a44337;
-  font-size: 12px;
-}
-.success {
-  color: #315f4d;
-  font-size: 12px;
-}
-@media (max-width: 820px) {
-  .handover-grid {
-    grid-template-columns: 1fr;
-  }
-}
+.handover-page { display:grid; gap:14px; }
+.eyebrow { margin:0; color:#1672c6; font:10px 'DM Mono',monospace; letter-spacing:1px; }
+h1 { margin:0; color:#0f2744; font:700 30px Manrope,sans-serif; }
+.intro { margin:0 0 8px; color:#5a6e85; font-size:13px; }
+.card { display:grid; gap:13px; padding:20px; border:1px solid #dbe4f0; border-radius:9px; background:#fff; }
+.card h2 { margin:0; color:#0f2744; font:700 17px Manrope,sans-serif; }
+label { display:grid; gap:6px; color:#1a3555; font-size:12px; font-weight:700; }
+label > span { color:#a44337; }
+input,select,textarea { width:100%; padding:10px; border:1px solid #dbe4f0; border-radius:5px; background:#fff; font:400 13px 'DM Sans',sans-serif; }
+textarea { resize:vertical; }
+.name-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.check-row { display:flex; align-items:center; gap:8px; }
+.check-row input { width:auto; }
+.button { justify-self:start; padding:10px 14px; border:0; border-radius:5px; background:#0a468c; color:#fff; font-weight:700; cursor:pointer; }
+.button:disabled { opacity:.6; cursor:wait; }
+.selected-item,.read-only,.empty { margin:0; color:#5a6e85; font-size:12px; }
+.error { color:#a44337; }
+.success { color:#0a468c; }
+.records ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.records li { display:grid; gap:4px; padding-bottom:10px; border-bottom:1px solid #eef3fa; color:#5a6e85; font-size:12px; }
+.records li:last-child { padding-bottom:0; border:0; }
+.records li strong { color:#1a3555; }
+.records li small { color:#64788e; }
+@media(max-width:600px) { .name-fields { grid-template-columns:1fr; } }
 </style>

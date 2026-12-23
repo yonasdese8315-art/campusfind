@@ -41,6 +41,12 @@ public class AuditLog {
     @Column(name = "report_id")
     private Integer reportId;
 
+    @Column(name = "target_type", length = 30)
+    private String targetType;
+
+    @Column(name = "target_id", length = 64)
+    private String targetId;
+
     @Column(name = "details", length = 500)
     private String details;
 
@@ -66,6 +72,10 @@ public class AuditLog {
     public void setTarget(User target) { this.target = target; }
     public Integer getReportId() { return reportId; }
     public void setReportId(Integer reportId) { this.reportId = reportId; }
+    public String getTargetType() { return targetType; }
+    public void setTargetType(String targetType) { this.targetType = targetType; }
+    public String getTargetId() { return targetId; }
+    public void setTargetId(String targetId) { this.targetId = targetId; }
     public String getDetails() { return details; }
     public void setDetails(String details) { this.details = details; }
     public LocalDateTime getCreatedAt() { return createdAt; }

@@ -70,11 +70,11 @@ function clearSearch() {
 
 .search-bar:focus-within {
   border-color: #91a374;
-  box-shadow: 0 0 0 3px #315f4d18;
+  box-shadow: 0 0 0 3px #0a468c18;
 }
 
 .search-bar__icon {
-  color: #819064;
+  color: #1672c6;
   font-size: 22px;
   line-height: 1;
 }
@@ -85,7 +85,7 @@ function clearSearch() {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #20332d;
+  color: #0f2744;
   font: inherit;
   font-size: 13px;
 }
@@ -106,7 +106,7 @@ function clearSearch() {
   padding: 10px 15px;
   border: 0;
   border-radius: 4px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -114,11 +114,11 @@ function clearSearch() {
 }
 
 .search-bar__submit:hover {
-  background: #264b3b;
+  background: #062d5c;
 }
 
 .search-bar button:focus-visible {
-  outline: 2px solid #315f4d;
+  outline: 2px solid #0a468c;
   outline-offset: 2px;
 }
 </style>

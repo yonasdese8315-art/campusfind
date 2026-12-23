@@ -16,10 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
+import com.campusfind.common.response.ApiResponse;
 
 @RestController
 @RequestMapping("/api/handovers")
-@PreAuthorize("hasAnyRole('OFFICER', 'ADMIN')")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class HandoverController {
     private final HandoverService handoverService;
 
@@ -28,6 +29,7 @@ public class HandoverController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('OFFICER')")
     public HandoverResponse recordHandover(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody HandoverRequest request) {
@@ -35,6 +37,7 @@ public class HandoverController {
     }
 
     @GetMapping("/reports/{reportPublicId}")
+    @PreAuthorize("hasAnyRole('OFFICER', 'ADMIN')")
     public List<HandoverResponse> getForReport(
             @PathVariable UUID reportPublicId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
@@ -42,7 +45,14 @@ public class HandoverController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("hasRole('OFFICER')")
     public List<HandoverResponse> getMyHandovers(@AuthenticationPrincipal CustomUserDetails userDetails) {
         return handoverService.getMyHandovers(userDetails.getUser().getUserId());
+    }
+
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<List<HandoverResponse>> getAllHandovers() {
+        return ApiResponse.ok("All handovers retrieved", handoverService.getAllHandovers());
     }
 }

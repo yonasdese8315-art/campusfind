@@ -39,6 +39,7 @@ async function markRead(item) {
     await notificationService.markAsRead(id)
     item.isRead = true
     item.read = true
+    window.dispatchEvent(new Event('campusfind:notifications-changed'))
   } catch (requestError) {
     error.value = requestError.message
   }
@@ -124,18 +125,18 @@ async function markRead(item) {
   margin-bottom: 24px;
 }
 .eyebrow {
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 h1 {
   margin: 8px 0;
-  color: #20332d;
+  color: #0f2744;
   font: 700 36px Manrope, sans-serif;
 }
 .intro {
   margin: 0;
-  color: #77817b;
+  color: #5a6e85;
   font-size: 13px;
 }
 .controls {
@@ -144,7 +145,7 @@ h1 {
 }
 .controls button {
   padding: 8px 12px;
-  border: 1px solid #dfe3d9;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
   color: #526158;
@@ -153,8 +154,8 @@ h1 {
   cursor: pointer;
 }
 .controls button.active {
-  background: #315f4d;
-  border-color: #315f4d;
+  background: #0a468c;
+  border-color: #0a468c;
   color: #fff;
 }
 .notify-list {
@@ -170,57 +171,57 @@ h1 {
   align-items: center;
   gap: 16px;
   padding: 18px 20px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 8px;
   background: #fff;
 }
 .notify-card--unread {
-  border-left: 4px solid #315f4d;
+  border-left: 4px solid #0a468c;
   background: #fcfdf9;
 }
 .notify-card__meta {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
 }
 .notify-card__meta small {
-  color: #89918b;
+  color: #64788e;
 }
 .notify-card h2 {
   margin: 6px 0 4px;
-  color: #20332d;
+  color: #0f2744;
   font: 700 16px Manrope, sans-serif;
 }
 .notify-card p {
   margin: 0;
-  color: #65716a;
+  color: #5a6e85;
   font-size: 13px;
 }
 .notify-card button {
   padding: 8px 12px;
   border: 1px solid #d7e0cb;
   border-radius: 5px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
 }
 .read-label {
-  color: #89918b;
+  color: #64788e;
   font-size: 11px;
 }
 .empty-box,
 .error-box {
   padding: 36px;
-  border: 1px dashed #d8ddd0;
+  border: 1px dashed #dbe4f0;
   border-radius: 8px;
-  background: #f6f6f1;
+  background: #f1f5fb;
   text-align: center;
-  color: #77817b;
+  color: #5a6e85;
 }
 .error-box {
   color: #a44337;

@@ -24,4 +24,17 @@ hs_err_pid*
 replay_pid*
 
 target/
+
+# Local Maven test cache
+.m2-test-repo/
 .idea/
+
+# Local frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Runtime uploads and local secrets
+/uploads/
+.env
+.env.*
+!.env.example

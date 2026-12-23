@@ -4,9 +4,12 @@ import ItemImage from './ItemImage.vue'
 
 const props = defineProps({
   item: { type: Object, required: true },
+  allowClaim: { type: Boolean, default: true },
+  allowMessageFinder: { type: Boolean, default: false },
+  messagePending: { type: String, default: '' },
 })
 
-defineEmits(['view', 'claim'])
+defineEmits(['view', 'claim', 'message-finder'])
 
 const itemTitle = computed(() => props.item.itemName || props.item.name || 'Untitled item')
 const reportType = computed(() => String(props.item.reportType || props.item.type || 'FOUND').toUpperCase())
@@ -23,18 +26,22 @@ const locationLabel = computed(() => {
   }
   return props.item.buildingName || ''
 })
-const imageSrc = computed(
-  () =>
-    props.item.imageUrl ||
-    props.item.imagePath ||
-    props.item.images?.[0]?.imagePath ||
-    props.item.images?.[0]?.imageUrl ||
-    props.item.image ||
-    props.item.photoUrl ||
-    '',
-)
+// Public listing cards never load report photos. Privileged screens use an
+// authenticated blob URL under the separate privateImageUrl property.
+const imageSrc = computed(() => props.item.privateImageUrl || '')
 const canClaim = computed(
-  () => reportType.value === 'FOUND' && !['CLAIMED', 'RETURNED', 'CLOSED'].includes(itemStatus.value),
+  () => reportType.value === 'FOUND'
+    && !props.item.reportedByViewer
+    && props.item.reviewStatus === 'APPROVED'
+    && props.item.custodyStatus === 'RECEIVED_IN_OFFICE'
+    && itemStatus.value === 'IN_OFFICE',
+)
+const canMessageFinder = computed(
+  () => props.allowMessageFinder
+    && reportType.value === 'FOUND'
+    && Boolean(props.item.publicId)
+    && String(props.item.reviewStatus || '').toUpperCase() !== 'REJECTED'
+    && !['RETURNED', 'CLOSED'].includes(itemStatus.value),
 )
 
 function displayDate(value) {
@@ -97,12 +104,21 @@ function displayDate(value) {
         </button>
 
         <button
-          v-if="canClaim"
+          v-if="allowClaim && canClaim"
           class="item-card__claim"
           type="button"
           @click="$emit('claim', item)"
         >
           Claim
+        </button>
+        <button
+          v-if="canMessageFinder"
+          class="item-card__message-finder"
+          type="button"
+          :disabled="messagePending === item.publicId"
+          @click="$emit('message-finder', item)"
+        >
+          {{ messagePending === item.publicId ? 'Opening…' : 'Message finder' }}
         </button>
       </div>
     </div>
@@ -130,7 +146,7 @@ function displayDate(value) {
   height: 180px;
   padding: 0;
   border: 0;
-  background: #eef0e8;
+  background: #eef3fa;
   cursor: pointer;
 }
 
@@ -147,8 +163,8 @@ function displayDate(value) {
 
 .item-card__type {
   left: 11px;
-  background: #e9ecdf;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
 }
 
 .item-card__type--lost {
@@ -158,16 +174,16 @@ function displayDate(value) {
 
 .item-card__status {
   right: 11px;
-  background: #20332d;
+  background: #0f2744;
   color: #fff;
 }
 
 .item-card__status--returned {
-  background: #315f4d;
+  background: #0a468c;
 }
 
 .item-card__status--claimed {
-  background: #6c7970;
+  background: #5a6e85;
 }
 
 .item-card__body {
@@ -193,7 +209,7 @@ function displayDate(value) {
   overflow: hidden;
   min-height: 34px;
   margin: 0;
-  color: #758078;
+  color: #5a6e85;
   font-size: 12px;
   line-height: 1.5;
   -webkit-line-clamp: 2;
@@ -218,7 +234,7 @@ function displayDate(value) {
 .item-card__actions button {
   border: 0;
   background: transparent;
-  color: #315f4d;
+  color: #0a468c;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -227,7 +243,9 @@ function displayDate(value) {
 .item-card__claim {
   padding: 7px 10px !important;
   border-radius: 4px !important;
-  background: #315f4d !important;
+  background: #0a468c !important;
   color: white !important;
 }
+.item-card__message-finder { padding:7px 10px !important; border:1px solid #dbe4f0 !important; border-radius:4px !important; }
+.item-card__message-finder:disabled { opacity:.6; cursor:wait; }
 </style>

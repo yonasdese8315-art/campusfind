@@ -10,6 +10,16 @@ import java.util.UUID;
 
 public interface ItemHandoverRepository extends JpaRepository<ItemHandover, Integer> {
 
+    List<ItemHandover> findAllByOrderByHandoverDateDesc();
+
+    List<ItemHandover> findTop20ByOrderByHandoverDateDesc();
+
+    List<ItemHandover> findTop10ByOfficer_UserIdOrderByHandoverDateDesc(Integer officerUserId);
+
+    long countByHandoverType(HandoverType handoverType);
+
+    long countByOfficer_UserIdAndHandoverType(Integer officerUserId, HandoverType handoverType);
+
     Optional<ItemHandover> findByPublicId(UUID publicId);
 
     List<ItemHandover> findByReport_ReportIdOrderByHandoverDateDesc(Integer reportId);

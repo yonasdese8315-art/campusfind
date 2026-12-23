@@ -1,0 +1,47 @@
+USE campusfind;
+GO
+SET XACT_ABORT ON;
+GO
+
+IF OBJECT_ID('dbo.SUPPORT_MESSAGES', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SUPPORT_MESSAGES (
+        support_message_id INT IDENTITY(1,1) NOT NULL,
+        public_id UNIQUEIDENTIFIER NOT NULL,
+        sender_name NVARCHAR(100) NOT NULL,
+        sender_email NVARCHAR(254) NOT NULL,
+        subject NVARCHAR(150) NOT NULL,
+        message_body NVARCHAR(4000) NOT NULL,
+        case_reference NVARCHAR(80) NULL,
+        message_status VARCHAR(20) NOT NULL
+            CONSTRAINT DF_SUPPORT_MESSAGES_STATUS DEFAULT ('NEW'),
+        submitted_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_SUPPORT_MESSAGES_SUBMITTED_AT DEFAULT (SYSUTCDATETIME()),
+        updated_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_SUPPORT_MESSAGES_UPDATED_AT DEFAULT (SYSUTCDATETIME()),
+        handled_by_user_id INT NULL,
+        handled_at DATETIME2(0) NULL,
+        CONSTRAINT PK_SUPPORT_MESSAGES PRIMARY KEY (support_message_id),
+        CONSTRAINT CK_SUPPORT_MESSAGES_STATUS CHECK (message_status IN ('NEW', 'IN_PROGRESS', 'RESOLVED')),
+        CONSTRAINT FK_SUPPORT_MESSAGES_HANDLED_BY FOREIGN KEY (handled_by_user_id)
+            REFERENCES dbo.USERS(user_id)
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dbo.SUPPORT_MESSAGES') AND name = 'UX_SUPPORT_MESSAGES_PUBLIC_ID'
+)
+    CREATE UNIQUE INDEX UX_SUPPORT_MESSAGES_PUBLIC_ID ON dbo.SUPPORT_MESSAGES(public_id);
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dbo.SUPPORT_MESSAGES') AND name = 'IX_SUPPORT_MESSAGES_INBOX'
+)
+    CREATE INDEX IX_SUPPORT_MESSAGES_INBOX ON dbo.SUPPORT_MESSAGES(message_status, submitted_at DESC);
+GO
+
+PRINT 'Migration 18 created the public support-message inbox.';
+GO

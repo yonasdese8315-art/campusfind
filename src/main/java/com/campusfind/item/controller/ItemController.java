@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/items")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class ItemController {
     private final ItemService itemService;
 
@@ -39,6 +42,7 @@ public class ItemController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('USER', 'OFFICER', 'ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ItemResponse> createItem(
             @AuthenticationPrincipal CustomUserDetails actor,
@@ -47,6 +51,7 @@ public class ItemController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('OFFICER', 'ADMIN')")
     public ApiResponse<List<ItemResponse>> searchItems(
             @RequestParam(required = false) ReportType reportType,
             @RequestParam(required = false) ItemStatus status,
@@ -67,8 +72,18 @@ public class ItemController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<ItemResponse> getItem(@PathVariable Integer id) {
-        return ApiResponse.ok("Item retrieved", itemService.getItemById(id));
+    public ApiResponse<ItemResponse> getItem(
+            @AuthenticationPrincipal CustomUserDetails actor,
+            @PathVariable Integer id) {
+        return ApiResponse.ok("Item retrieved", itemService.getItemById(id, actor.getUserId(), hasOperationalRead(actor)));
+    }
+
+    @GetMapping("/public/{publicId}")
+    public ApiResponse<ItemResponse> getItemByPublicId(
+            @AuthenticationPrincipal CustomUserDetails actor,
+            @PathVariable UUID publicId) {
+        return ApiResponse.ok("Item retrieved",
+                itemService.getItemByPublicId(publicId, actor.getUserId(), hasOperationalRead(actor)));
     }
 
     @PutMapping("/{id}")
@@ -78,18 +93,19 @@ public class ItemController {
             @Valid @RequestBody UpdateItemRequest request) {
         return ApiResponse.ok(
                 "Item report updated",
-                itemService.updateItem(actor.getUserId(), isPrivileged(actor), id, request)
+                itemService.updateItem(actor.getUserId(), hasOfficerRole(actor), id, request)
         );
     }
 
     @RequestMapping(value = "/{id}/status", method = {RequestMethod.PUT, RequestMethod.PATCH})
+    @PreAuthorize("hasRole('OFFICER')")
     public ApiResponse<ItemResponse> updateItemStatus(
             @AuthenticationPrincipal CustomUserDetails actor,
             @PathVariable Integer id,
             @Valid @RequestBody ItemStatusUpdateRequest request) {
         return ApiResponse.ok(
                 "Item status updated",
-                itemService.updateItemStatus(actor.getUserId(), isPrivileged(actor), id, request)
+                itemService.updateItemStatus(actor.getUserId(), true, id, request)
         );
     }
 
@@ -97,16 +113,22 @@ public class ItemController {
     public ApiResponse<Void> deleteItem(
             @AuthenticationPrincipal CustomUserDetails actor,
             @PathVariable Integer id) {
-        itemService.deleteItem(actor.getUserId(), isPrivileged(actor), id);
-        return ApiResponse.ok("Item report deleted", null);
+        itemService.deleteItem(actor.getUserId(), hasOfficerRole(actor), id);
+        return ApiResponse.ok("Item report archived", null);
     }
 
-    private boolean isPrivileged(CustomUserDetails actor) {
+    private boolean hasOperationalRead(CustomUserDetails actor) {
         if (actor == null) {
             return false;
         }
         return actor.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(role -> "ROLE_ADMIN".equals(role) || "ROLE_OFFICER".equals(role));
+                .anyMatch(role -> role.equals("ROLE_OFFICER") || role.equals("ROLE_ADMIN"));
+    }
+
+    private boolean hasOfficerRole(CustomUserDetails actor) {
+        if (actor == null) return false;
+        return actor.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .anyMatch(role -> role.equals("ROLE_OFFICER"));
     }
 }

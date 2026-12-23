@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 public record ClaimReviewRequest(
         @NotNull(message = "A claim decision is required")
         ClaimStatus decision,
-        @Size(max = 1000, message = "Review note must not exceed 1000 characters")
+        @Size(max = 500, message = "Review note must not exceed 500 characters")
         String reviewNote
 ) {
 }

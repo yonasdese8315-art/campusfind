@@ -1,0 +1,250 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     🎓 CAMPUSFIND - QUICK REFERENCE                          ║
+║                        Keep this handy! 📌                                   ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🚀 START THE APPLICATION                                                    │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+1. START BACKEND (Terminal 1):
+   cd C:\Users\H\campusfind
+   mvn spring-boot:run
+   → http://localhost:8080 ✅
+
+2. START FRONTEND (Terminal 2):
+   cd C:\Users\H\campusfind\frontend
+   npm run dev
+   → http://localhost:5173 ✅
+
+3. OPEN BROWSER:
+   http://localhost:5173
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🔑 TEST ACCOUNTS                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+ADMIN:   admin@bdu.edu.et  /  admin123
+USER:    user@bdu.edu.et   /  user123
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  📸 ADD CAMPUS IMAGES (TO DO)                                                │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Location: C:\Users\H\campusfind\frontend\public\campus\
+
+Required files:
+  1. aerial-view.jpg       ⭐ (Hero background - MOST IMPORTANT)
+  2. bdu-gate.jpg
+  3. admin-building.jpg
+  4. campus-grounds.jpg
+  5. academic-building.jpg
+
+After adding: Press Ctrl+F5 in browser to refresh
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🔐 TEST PASSWORD RESET                                                      │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+1. Go to: http://localhost:5173/login
+2. Click: "Forgot password?"
+3. Enter: user@bdu.edu.et
+4. Check BACKEND CONSOLE for reset link
+5. Copy link and open in browser
+6. Enter new password
+7. Login with new password
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  📱 TEST RESPONSIVE DESIGN                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+DESKTOP (>768px):
+  ✓ Full horizontal navigation
+  ✗ No hamburger menu
+
+MOBILE (≤768px):
+  ✓ Hamburger menu visible
+  ✗ Navigation hidden
+  ✓ Click hamburger → Menu slides down
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🗄️ DATABASE INFO                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Server:   localhost\SQLEXPRESS
+Database: campusfind
+Auth:     Windows Authentication
+Tables:   16
+
+Check database:
+  sqlcmd -S localhost -d campusfind -E -Q "SELECT COUNT(*) FROM USERS"
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🐛 TROUBLESHOOTING                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+BACKEND WON'T START:
+  → Check port 8080 is free: netstat -ano | findstr :8080
+  → Verify SQL Server running
+  → Check application.properties
+
+FRONTEND WON'T START:
+  → Check port 5173 is free
+  → Delete node_modules, run: npm install
+  → Check package.json
+
+IMAGES NOT SHOWING:
+  → Verify file names exactly: aerial-view.jpg (lowercase)
+  → Check folder: frontend/public/campus/
+  → Press Ctrl+F5 to clear cache
+  → Check browser console (F12) for 404 errors
+
+PASSWORD RESET NOT WORKING:
+  → Check backend console for reset link
+  → Token expires in 24 hours
+  → Each token can only be used once
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  📚 DOCUMENTATION FILES                                                      │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+SETUP_COMPLETE_GUIDE.md       → Full setup instructions
+WHATS_NEXT.md                  → Next steps & priorities
+PROJECT_STATUS.txt             → Current status overview
+PASSWORD_RESET_SUMMARY.md      → Password reset feature info
+docs/PASSWORD_RESET_FEATURE.md → Password reset detailed docs
+docs/API-Documentation.md      → All API endpoints
+docs/Database-Design.md        → Database schema
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🔧 USEFUL COMMANDS                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+CHECK IF SERVERS RUNNING:
+  netstat -ano | findstr "8080 5173"
+
+CHECK DATABASE TABLES:
+  sqlcmd -S localhost -d campusfind -E -Q "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"
+
+CHECK CAMPUS IMAGES:
+  Get-ChildItem "C:\Users\H\campusfind\frontend\public\campus\*.jpg"
+
+RESTART BACKEND (if already running):
+  Ctrl+C in backend terminal, then: mvn spring-boot:run
+
+REBUILD FRONTEND:
+  cd frontend
+  npm run build
+
+VIEW BACKEND LOGS:
+  Check terminal where mvn spring-boot:run is running
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🎯 KEY URLS                                                                 │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Homepage:         http://localhost:5173/
+Login:            http://localhost:5173/login
+Register:         http://localhost:5173/register
+Forgot Password:  http://localhost:5173/forgot-password
+Dashboard:        http://localhost:5173/dashboard
+Browse Items:     http://localhost:5173/browse
+
+Backend API:      http://localhost:8080/api/
+Backend Health:   http://localhost:8080/actuator/health
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  ✅ TODAY'S CHECKLIST                                                        │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+□ Backend running (port 8080)
+□ Frontend running (port 5173)
+□ Database accessible (16 tables)
+□ Can login with test accounts
+□ aerial-view.jpg added (hero background)
+□ Other 4 campus images added
+□ Password reset tested
+□ Responsive navigation tested
+□ Homepage looks complete
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🎨 BDU BRANDING                                                             │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+Primary Colors:
+  Navy Blue:  #003366
+  Gold:       #ffc107
+  Dark Blue:  #002244
+
+Typography:
+  Headers: Manrope, sans-serif
+  Body:    'DM Sans', 'Segoe UI', sans-serif
+
+Logo: frontend/public/bdu-poly-logo.png
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  📦 WHAT'S INCLUDED                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+✅ Full backend API (30+ endpoints)
+✅ Vue.js frontend (18+ pages)
+✅ SQL Server database (16 tables)
+✅ JWT authentication
+✅ Password reset feature
+✅ Responsive design
+✅ Role-based access
+✅ File upload support
+✅ Notification system
+✅ Admin dashboard
+✅ Comprehensive docs
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🚨 IMPORTANT NOTES                                                          │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+⚠️  Password reset links log to BACKEND CONSOLE (not email yet)
+⚠️  Tokens expire in 24 hours
+⚠️  Each token can only be used once
+⚠️  aerial-view.jpg is the MOST IMPORTANT image (hero background)
+⚠️  Always use Ctrl+F5 to hard refresh after adding images
+⚠️  File names are case-sensitive on some systems
+
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  💡 TIPS                                                                     │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+→ Keep both terminals open (backend + frontend)
+→ Check backend terminal for password reset links
+→ Use Ctrl+F5 to clear browser cache
+→ Open browser console (F12) to see errors
+→ Compress images before adding (< 500KB each)
+→ Save this file for quick reference!
+
+
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  🎊 YOU'RE ALMOST DONE! JUST ADD THE 5 CAMPUS IMAGES! 🎊                   ║
+║                                                                              ║
+║  Current Status: 95% Complete ████████████████████░                         ║
+║  Time to 100%:   15 minutes (add images)                                    ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+
+Last Updated: December 2024
+Keep this file handy for quick reference! 📌

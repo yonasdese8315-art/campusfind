@@ -6,7 +6,7 @@ const props = defineProps({
   locations: { type: Array, default: () => [] },
   modelValue: {
     type: Object,
-    default: () => ({ search: '', categoryId: '', locationId: '', status: '', sort: 'newest' }),
+    default: () => ({ search: '', categoryId: '', locationId: '', status: '', sort: 'newest', fromDate: '', toDate: '' }),
   },
 })
 
@@ -18,6 +18,8 @@ const filters = reactive({
   locationId: '',
   status: '',
   sort: 'newest',
+  fromDate: '',
+  toDate: '',
   ...props.modelValue,
 })
 
@@ -30,6 +32,8 @@ watch(
       locationId: '',
       status: '',
       sort: 'newest',
+      fromDate: '',
+      toDate: '',
       ...value,
     })
   },
@@ -49,6 +53,8 @@ function resetFilters() {
     locationId: '',
     status: '',
     sort: 'newest',
+    fromDate: '',
+    toDate: '',
   })
   emit('reset')
   updateFilters()
@@ -114,9 +120,7 @@ function resetFilters() {
         <option value="">All statuses</option>
         <option value="LOST">Lost</option>
         <option value="FOUND">Found</option>
-        <option value="CLAIMED">Claimed</option>
-        <option value="RETURNED">Returned</option>
-        <option value="CLOSED">Closed</option>
+        <option value="IN_OFFICE">In office</option>
       </select>
     </label>
 
@@ -130,6 +134,16 @@ function resetFilters() {
         <option value="newest">Newest first</option>
         <option value="oldest">Oldest first</option>
       </select>
+    </label>
+
+    <label class="item-filter__select">
+      <span class="sr-only">From date</span>
+      <input v-model="filters.fromDate" type="date" aria-label="Items from date" @change="updateFilters" />
+    </label>
+
+    <label class="item-filter__select">
+      <span class="sr-only">To date</span>
+      <input v-model="filters.toDate" type="date" aria-label="Items through date" @change="updateFilters" />
     </label>
 
     <button class="item-filter__reset" type="button" @click="resetFilters">
@@ -156,7 +170,7 @@ function resetFilters() {
   border: 1px solid #e4e6dd;
   border-radius: 5px;
   background: #fff;
-  color: #819064;
+  color: #1672c6;
 }
 
 .item-filter__search input {
@@ -182,7 +196,7 @@ function resetFilters() {
 .item-filter__reset {
   border: 0;
   background: transparent;
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;

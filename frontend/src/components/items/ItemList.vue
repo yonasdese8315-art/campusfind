@@ -6,6 +6,9 @@ defineProps({
   items: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  allowClaim: { type: Boolean, default: true },
+  allowMessageFinder: { type: Boolean, default: false },
+  messagePending: { type: String, default: '' },
   emptyTitle: { type: String, default: 'No items found' },
   emptyMessage: {
     type: String,
@@ -13,7 +16,7 @@ defineProps({
   },
 })
 
-defineEmits(['view', 'claim'])
+defineEmits(['view', 'claim', 'message-finder'])
 </script>
 
 <template>
@@ -38,10 +41,14 @@ defineEmits(['view', 'claim'])
     <div v-else class="item-list__grid">
       <ItemCard
         v-for="item in items"
-        :key="item.reportId ?? item.id"
+        :key="item.publicId ?? item.reportId ?? item.id"
         :item="item"
+        :allow-claim="allowClaim"
+        :allow-message-finder="allowMessageFinder"
+        :message-pending="messagePending"
         @view="$emit('view', $event)"
         @claim="$emit('claim', $event)"
+        @message-finder="$emit('message-finder', $event)"
       />
     </div>
   </div>
@@ -59,15 +66,15 @@ defineEmits(['view', 'claim'])
   justify-items: center;
   gap: 8px;
   padding: 50px 20px;
-  border: 1px dashed #d8ddd0;
+  border: 1px dashed #dbe4f0;
   border-radius: 7px;
-  background: #f6f6f1;
-  color: #77817b;
+  background: #f1f5fb;
+  color: #5a6e85;
   text-align: center;
 }
 
 .item-list__state > span {
-  color: #819064;
+  color: #1672c6;
   font-size: 30px;
 }
 

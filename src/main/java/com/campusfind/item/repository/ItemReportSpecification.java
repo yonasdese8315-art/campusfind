@@ -8,6 +8,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -20,8 +21,11 @@ public final class ItemReportSpecification {
             ItemStatus status,
             Integer categoryId,
             Integer locationId,
+            Collection<Integer> locationIds,
             LocalDate fromDate,
             LocalDate toDate,
+            LocalDate reportedFromDate,
+            LocalDate reportedToDate,
             String keyword) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -38,17 +42,31 @@ public final class ItemReportSpecification {
             if (locationId != null) {
                 predicates.add(cb.equal(root.get("locationId"), locationId));
             }
+            if (locationIds != null) {
+                if (locationIds.isEmpty()) {
+                    predicates.add(cb.disjunction());
+                } else {
+                    predicates.add(root.get("locationId").in(locationIds));
+                }
+            }
             if (fromDate != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("incidentDate"), fromDate));
             }
             if (toDate != null) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("incidentDate"), toDate));
             }
+            if (reportedFromDate != null) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), reportedFromDate.atStartOfDay()));
+            }
+            if (reportedToDate != null) {
+                predicates.add(cb.lessThan(root.get("createdAt"), reportedToDate.plusDays(1).atStartOfDay()));
+            }
             if (keyword != null && !keyword.isBlank()) {
                 String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("itemName")), pattern),
-                        cb.like(cb.lower(root.get("description")), pattern)
+                        cb.like(cb.lower(root.get("description")), pattern),
+                        cb.like(cb.lower(cb.coalesce(root.get("locationDetail"), "")), pattern)
                 ));
             }
 

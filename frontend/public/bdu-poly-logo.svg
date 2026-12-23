@@ -1,0 +1,6 @@
+<!-- Bahir Dar University Polytechnic Campus Logo -->
+<!-- This is a placeholder - replace with actual logo file -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="95" fill="#5FA8D3" stroke="#4A90C0" stroke-width="4"/>
+  <text x="100" y="105" font-family="Arial" font-size="14" fill="white" text-anchor="middle">BDU Poly</text>
+</svg>

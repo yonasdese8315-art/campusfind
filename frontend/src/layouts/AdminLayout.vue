@@ -21,8 +21,12 @@ function closeMenu() {
 
 async function logout() {
   closeMenu()
-  await auth.logout()
-  await router.push('/login')
+  try {
+    await auth.logout()
+  } catch {
+    // The local token and user state are cleared even if the API cannot be reached.
+  }
+  await router.replace({ name: 'Login' })
 }
 </script>
 
@@ -30,8 +34,8 @@ async function logout() {
   <div class="admin-shell">
     <header class="admin-header">
       <RouterLink class="admin-brand" to="/admin" @click="closeMenu">
-        <span class="admin-brand__mark">C</span>
-        <span>CampusFind <small>{{ roleBadge }}</small></span>
+        <img class="admin-brand__seal" :src="'/bdu-poly-logo.png'" alt="Bahir Dar University seal" />
+        <span>BDU Lost &amp; Found <small>{{ roleBadge }}</small></span>
       </RouterLink>
 
       <button
@@ -82,6 +86,10 @@ async function logout() {
             <span>✦</span> Handovers
           </RouterLink>
 
+          <RouterLink to="/admin/support-messages" @click="closeMenu">
+            <span>✉</span> Support inbox
+          </RouterLink>
+
           <template v-if="auth.isAdmin.value">
             <p class="admin-sidebar__section">ADMINISTRATION</p>
 
@@ -121,8 +129,8 @@ async function logout() {
 <style scoped>
 .admin-shell {
   min-height: 100vh;
-  background: #f6f7f3;
-  color: #20332d;
+  background: var(--paper);
+  color: #0f2744;
 }
 
 .admin-header {
@@ -131,7 +139,7 @@ async function logout() {
   align-items: center;
   justify-content: space-between;
   padding: 0 28px;
-  border-bottom: 1px solid #e6e8e0;
+  border-bottom: 1px solid #dbe4f0;
   background: #fff;
 }
 
@@ -139,7 +147,7 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #20332d;
+  color: #0f2744;
   font: 700 15px Manrope, sans-serif;
   text-decoration: none;
 }
@@ -150,7 +158,7 @@ async function logout() {
   height: 32px;
   place-items: center;
   border-radius: 8px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
 }
 
@@ -158,8 +166,8 @@ async function logout() {
   margin-left: 8px;
   padding: 3px 7px;
   border-radius: 4px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font: 700 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
@@ -171,7 +179,7 @@ async function logout() {
 }
 
 .admin-header__home {
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -187,14 +195,14 @@ async function logout() {
   display: flex;
   flex-direction: column;
   padding: 25px 14px 16px;
-  border-right: 1px solid #e6e8e0;
+  border-right: 1px solid #dbe4f0;
   background: #fff;
 }
 
 .admin-sidebar__label,
 .admin-sidebar__section {
   margin: 0 12px 10px;
-  color: #96a097;
+  color: #788ba0;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
@@ -214,14 +222,14 @@ async function logout() {
   gap: 12px;
   padding: 11px 12px;
   border-radius: 5px;
-  color: #66736b;
+  color: #5a6e85;
   font-size: 13px;
   text-decoration: none;
 }
 
 .admin-sidebar nav a span {
   width: 17px;
-  color: #89966f;
+  color: #1672c6;
   text-align: center;
   font-size: 16px;
 }
@@ -229,8 +237,8 @@ async function logout() {
 .admin-sidebar nav a:hover,
 .admin-sidebar nav a.router-link-active,
 .admin-sidebar nav a.admin-link--active {
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-weight: 700;
 }
 
@@ -240,7 +248,7 @@ async function logout() {
   gap: 10px;
   margin-top: auto;
   padding: 15px 8px 2px;
-  border-top: 1px solid #eef0ea;
+  border-top: 1px solid #eef3fa;
 }
 
 .admin-avatar {
@@ -250,8 +258,8 @@ async function logout() {
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  background: #e5ead7;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-size: 10px;
   font-weight: 700;
 }
@@ -271,12 +279,12 @@ async function logout() {
 
 .admin-user-meta strong {
   font-size: 12px;
-  color: #20332d;
+  color: #0f2744;
 }
 
 .admin-user-meta small {
   font-size: 10px;
-  color: #7c877e;
+  color: #64788e;
 }
 
 .admin-logout {
@@ -297,10 +305,55 @@ async function logout() {
   display: none;
   border: 0;
   background: transparent;
-  color: #20332d;
+  color: #0f2744;
   font-size: 22px;
   cursor: pointer;
 }
+
+.admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bdu-navy);
+  border-color: rgba(255,255,255,.16);
+}
+.admin-brand { color: #fff; }
+.admin-brand__mark { display: none; }
+.admin-brand__seal {
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 2px solid var(--bdu-gold);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: cover;
+}
+.admin-brand small { background: var(--bdu-gold); color: var(--bdu-navy); }
+.admin-header__home { color: #e6effa; }
+.admin-header__home:hover { color: var(--bdu-gold); }
+.admin-menu-toggle { color: #fff; }
+.admin-sidebar {
+  background: #0b2545;
+  border-color: rgba(255,255,255,.12);
+}
+.admin-sidebar__label,
+.admin-sidebar__section { color: #9ab3cf; }
+.admin-sidebar nav a { color: #d5e1ef; border-radius: 8px; }
+.admin-sidebar nav a span { color: #9ab3cf; }
+.admin-sidebar nav a:hover,
+.admin-sidebar nav a.router-link-active,
+.admin-sidebar nav a.admin-link--active {
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  box-shadow: inset 3px 0 0 var(--bdu-gold);
+}
+.admin-sidebar nav a.router-link-active span,
+.admin-sidebar nav a.admin-link--active span { color: var(--bdu-gold); }
+.admin-sidebar__bottom { border-color: rgba(255,255,255,.14); }
+.admin-avatar { background: var(--bdu-blue); border: 2px solid var(--bdu-gold); color: #fff; }
+.admin-user-meta strong { color: #fff; }
+.admin-user-meta small { color: #a8bdd4; }
+.admin-content { background: var(--paper); }
 
 @media (max-width: 820px) {
   .admin-layout {
@@ -318,7 +371,7 @@ async function logout() {
   .admin-sidebar {
     display: none;
     border-right: 0;
-    border-bottom: 1px solid #e6e8e0;
+    border-bottom: 1px solid #dbe4f0;
   }
 
   .admin-sidebar--open {

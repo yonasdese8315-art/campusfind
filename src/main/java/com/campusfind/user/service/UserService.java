@@ -9,6 +9,8 @@ import com.campusfind.user.entity.Role;
 import com.campusfind.user.entity.RoleName;
 import com.campusfind.user.entity.User;
 import com.campusfind.user.entity.UserType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Set;
@@ -19,6 +21,8 @@ public interface UserService {
     List<UserResponse> getUsers();
 
     List<UserResponse> getUsers(AccountStatus status, UserType userType);
+    
+    Page<UserResponse> getUsersPage(AccountStatus status, UserType userType, Pageable pageable);
 
     UserResponse updateProfile(Integer userId, UserUpdateRequest request);
 

@@ -1,5 +1,6 @@
 package com.campusfind.handover.service;
 
+import com.campusfind.audit.service.AuditLogService;
 import com.campusfind.claim.entity.Claim;
 import com.campusfind.claim.entity.ClaimStatus;
 import com.campusfind.claim.repository.ClaimRepository;
@@ -8,43 +9,63 @@ import com.campusfind.handover.dto.HandoverResponse;
 import com.campusfind.handover.entity.HandoverType;
 import com.campusfind.handover.entity.ItemHandover;
 import com.campusfind.handover.repository.ItemHandoverRepository;
+import com.campusfind.location.entity.Location;
+import com.campusfind.location.repository.LocationRepository;
+import com.campusfind.item.entity.ItemReport;
+import com.campusfind.item.entity.ItemStatus;
+import com.campusfind.item.entity.CustodyStatus;
+import com.campusfind.item.entity.ReportReviewStatus;
+import com.campusfind.item.repository.ItemReportRepository;
+import com.campusfind.history.service.ItemStatusHistoryService;
+import com.campusfind.notification.entity.NotificationType;
+import com.campusfind.notification.service.NotificationService;
 import com.campusfind.user.entity.User;
 import com.campusfind.user.repository.UserRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.UUID;
 
-/** Backend 3 handover workflow. Item-report status transitions remain delegated to Backend 2. */
+/** Records receipt and release of items, including the returned status transition. */
 @Service
 public class HandoverServiceImpl implements HandoverService {
     private final ItemHandoverRepository handoverRepository;
     private final ClaimRepository claimRepository;
     private final UserRepository userRepository;
-
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final ItemReportRepository reportRepository;
+    private final ItemStatusHistoryService historyService;
+    private final NotificationService notificationService;
+    private final LocationRepository locationRepository;
+    private final AuditLogService auditLogService;
 
     public HandoverServiceImpl(ItemHandoverRepository handoverRepository,
                                ClaimRepository claimRepository,
-                               UserRepository userRepository) {
+                               UserRepository userRepository,
+                               ItemReportRepository reportRepository,
+                               ItemStatusHistoryService historyService,
+                               NotificationService notificationService,
+                               LocationRepository locationRepository,
+                               AuditLogService auditLogService) {
         this.handoverRepository = handoverRepository;
         this.claimRepository = claimRepository;
         this.userRepository = userRepository;
+        this.reportRepository = reportRepository;
+        this.historyService = historyService;
+        this.notificationService = notificationService;
+        this.locationRepository = locationRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Override
     @Transactional
     public HandoverResponse recordHandover(HandoverRequest request, Integer officerUserId) {
-        Object report = findByPublicId("com.campusfind.item.entity.ItemReport", request.reportPublicId());
-        Object office = entityManager.find(loadClass("com.campusfind.location.entity.Office"), request.officeId());
-        if (office == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Office not found");
+        ItemReport report = reportRepository.findByPublicIdForUpdate(request.reportPublicId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item report not found"));
+        Location location = locationRepository.findById(request.officeId()).filter(Location::isActive)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Active location not found"));
         User officer = userRepository.findById(officerUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Officer not found"));
 
@@ -52,6 +73,13 @@ public class HandoverServiceImpl implements HandoverService {
         if (request.handoverType() == HandoverType.RECEIVED) {
             if (request.claimPublicId() != null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "RECEIVED handover must not reference a claim");
+            }
+            if (report.getReportType() != com.campusfind.item.entity.ReportType.FOUND
+                    || report.getReviewStatus() != ReportReviewStatus.APPROVED
+                    || report.getCustodyStatus() != CustodyStatus.WITH_FINDER
+                    || report.getStatus() != ItemStatus.FOUND) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Only an approved found report with the item still with its finder can be received");
             }
         } else if (request.handoverType() == HandoverType.RELEASED) {
             if (request.claimPublicId() == null) {
@@ -71,13 +99,20 @@ public class HandoverServiceImpl implements HandoverService {
             if (handoverRepository.existsByClaim_ClaimIdAndHandoverType(claim.getClaimId(), HandoverType.RELEASED)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "This claim has already been released");
             }
+            if (report.getStatus() != ItemStatus.CLAIMED
+                    || report.getCustodyStatus() != CustodyStatus.RECEIVED_IN_OFFICE) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Only an approved claim for an in-office item can be released");
+            }
+            if (!handoverRepository.existsByReport_ReportIdAndHandoverType(report.getReportId(), HandoverType.RECEIVED)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The item must be received by the office before release");
+            }
         } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported handover type");
         }
 
         ItemHandover handover = new ItemHandover();
-        setRelation(handover, "setReport", report);
-        setRelation(handover, "setOffice", office);
+        handover.setReport(report);
+        handover.setLocation(location);
         handover.setClaim(claim);
         handover.setOfficer(officer);
         handover.setHandoverType(request.handoverType());
@@ -86,16 +121,49 @@ public class HandoverServiceImpl implements HandoverService {
         handover.setIdentityVerified(request.identityVerified());
         handover.setNotes(request.notes() == null || request.notes().isBlank() ? null : request.notes().trim());
         ItemHandover saved = handoverRepository.save(handover);
-
-        // Backend 2 must connect its approved ItemReportService status-transition method here.
+        if (request.handoverType() == HandoverType.RELEASED) {
+            ItemStatus previous = report.getStatus();
+            report.setStatus(ItemStatus.RETURNED);
+            report.setCustodyStatus(CustodyStatus.RELEASED);
+            reportRepository.save(report);
+            historyService.record(report, officer, previous, ItemStatus.RETURNED, "Physical handover completed");
+            notificationService.createNotification(claim.getClaimant(), report, claim,
+                    NotificationType.HANDOVER_COMPLETE, "Item returned",
+                    "The item '" + report.getItemName() + "' has been released to you.");
+            if (!report.getUser().getUserId().equals(claim.getClaimant().getUserId())) {
+                notificationService.createNotification(report.getUser(), report, claim,
+                        NotificationType.HANDOVER_COMPLETE, "Item handover completed",
+                        "The item '" + report.getItemName() + "' was released to the approved claimant.");
+            }
+        } else {
+            ItemStatus previous = report.getStatus();
+            report.setStatus(ItemStatus.IN_OFFICE);
+            report.setCustodyStatus(CustodyStatus.RECEIVED_IN_OFFICE);
+            reportRepository.save(report);
+            historyService.record(report, officer, previous, ItemStatus.IN_OFFICE,
+                    "Found item received by the office");
+            notificationService.createNotification(report.getUser(), report, null,
+                    NotificationType.HANDOVER_COMPLETE, "Found item received by the office",
+                    "Your found item '" + report.getItemName() + "' was received at " + location.getFormattedName() + ".");
+        }
+        if (request.handoverType() == HandoverType.RELEASED) {
+            auditLogService.recordTargetByIds(officerUserId, "CLAIMANT_IDENTITY_VERIFIED", "CLAIM",
+                    claim.getPublicId().toString(), "Identity verification passed before physical release");
+        }
+        String auditDetails = "Recorded " + request.handoverType().name() + " for report " + report.getPublicId()
+                + " at " + location.getFormattedName()
+                + (request.handoverType() == HandoverType.RELEASED ? "; claimant identity verified" : "");
+        auditLogService.recordTargetByIds(officerUserId, "ITEM_HANDOVER_" + request.handoverType().name(),
+                "ITEM_HANDOVER", saved.getPublicId().toString(), auditDetails);
         return toResponse(saved);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<HandoverResponse> getHandoversForReport(UUID reportPublicId, Integer requesterUserId) {
-        Object report = findByPublicId("com.campusfind.item.entity.ItemReport", reportPublicId);
-        Integer reportId = (Integer) invoke(report, "getReportId");
+        ItemReport report = reportRepository.findByPublicId(reportPublicId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item report not found"));
+        Integer reportId = report.getReportId();
         return handoverRepository.findByReport_ReportIdOrderByHandoverDateDesc(reportId)
                 .stream().map(this::toResponse).toList();
     }
@@ -107,48 +175,36 @@ public class HandoverServiceImpl implements HandoverService {
                 .stream().map(this::toResponse).toList();
     }
 
-    private Object findByPublicId(String className, UUID publicId) {
-        Class<?> type = loadClass(className);
-        List<?> results = entityManager.createQuery("select e from " + type.getSimpleName() + " e where e.publicId = :publicId", type)
-                .setParameter("publicId", publicId).setMaxResults(1).getResultList();
-        if (results.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item report not found");
-        return results.get(0);
+    @Override
+    @Transactional(readOnly = true)
+    public List<HandoverResponse> getAllHandovers() {
+        return handoverRepository.findAllByOrderByHandoverDateDesc().stream().map(this::toResponse).toList();
     }
 
-    private Class<?> loadClass(String name) {
-        try { return Class.forName(name); }
-        catch (ClassNotFoundException ex) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Required Backend 2 entity is not available yet: " + name, ex);
-        }
+    @Override
+    @Transactional(readOnly = true)
+    public List<HandoverResponse> getRecentHandoversForOfficer(Integer officerUserId) {
+        return handoverRepository.findTop10ByOfficer_UserIdOrderByHandoverDateDesc(officerUserId)
+                .stream().map(this::toResponse).toList();
     }
 
-    private void setRelation(Object target, String setterName, Object value) {
-        for (Method method : target.getClass().getMethods()) {
-            if (method.getName().equals(setterName) && method.getParameterCount() == 1
-                    && method.getParameterTypes()[0].isAssignableFrom(value.getClass())) {
-                try { method.invoke(target, value); return; }
-                catch (ReflectiveOperationException ex) {
-                    throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not set handover relation", ex);
-                }
-            }
-        }
-        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Backend entity relation is not compatible: " + setterName);
-    }
-
-    private Object invoke(Object target, String methodName) {
-        try { return target.getClass().getMethod(methodName).invoke(target); }
-        catch (ReflectiveOperationException ex) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Required Backend 2 entity method is unavailable: " + methodName, ex);
-        }
+    @Override
+    @Transactional(readOnly = true)
+    public List<HandoverResponse> getRecentHandovers() {
+        return handoverRepository.findTop20ByOrderByHandoverDateDesc().stream().map(this::toResponse).toList();
     }
 
     private HandoverResponse toResponse(ItemHandover h) {
-        Object report = h.getReport();
-        Object office = h.getOffice();
-        return new HandoverResponse(h.getPublicId(), (UUID) invoke(report, "getPublicId"),
-                h.getClaim() == null ? null : h.getClaim().getPublicId(), null,
-                (Integer) invoke(office, "getOfficeId"), (String) invoke(office, "getOfficeName"),
+        ItemReport report = h.getReport();
+        Location location = h.getLocation();
+        Claim claim = h.getClaim();
+        return new HandoverResponse(h.getPublicId(), report.getPublicId(), report.getItemName(),
+                claim == null ? null : claim.getPublicId(),
+                claim == null ? null : claim.getClaimant().getFullName(),
+                claim == null ? null : claim.getClaimant().getEmail(),
+                claim == null || claim.getAssignedOfficer() == null ? null : claim.getAssignedOfficer().getFullName(),
+                h.getOfficer().getPublicId(), h.getOfficer().getFullName(),
+                location == null ? null : location.getLocationId(), location == null ? null : location.getFormattedName(),
                 h.getHandoverType(), h.getGiverName(), h.getRecipientName(), h.isIdentityVerified(),
                 h.getHandoverDate(), h.getNotes());
     }

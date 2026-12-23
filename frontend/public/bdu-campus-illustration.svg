@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Bahir Dar University campus illustration</title>
+  <desc id="desc">A stylized university building among green trees beneath a blue sky.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc7e8"/>
+      <stop offset="1" stop-color="#dff1e9"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fab68"/>
+      <stop offset="1" stop-color="#347b55"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#sky)"/>
+  <circle cx="1000" cy="115" r="58" fill="#ffd36b" opacity=".9"/>
+  <path d="M0 400 Q210 300 420 390 T840 380 T1200 350 V700 H0Z" fill="#91bf8c"/>
+  <path d="M0 490 Q280 405 560 470 T1200 445 V700 H0Z" fill="url(#ground)"/>
+  <g fill="#2e6b4b">
+    <path d="M70 430V285h18V430zm-35-115 44-84 44 84z"/>
+    <path d="M1050 435V270h20v165zm-42-130 52-96 52 96z"/>
+    <path d="M1125 445V325h16v120zm-32-90 40-76 40 76z"/>
+  </g>
+  <g fill="#477f58">
+    <circle cx="160" cy="380" r="55"/><circle cx="210" cy="400" r="44"/>
+    <circle cx="990" cy="385" r="60"/><circle cx="1090" cy="405" r="46"/>
+  </g>
+  <path d="M235 305 600 175l365 130v35H235Z" fill="#9e443c"/>
+  <path d="M275 335h650v235H275z" fill="#f4ead5"/>
+  <path d="M250 330h700v26H250z" fill="#c9a96c"/>
+  <path d="M300 375h600v18H300zM300 545h600v18H300z" fill="#d5bd91"/>
+  <g fill="#315d73">
+    <rect x="330" y="415" width="72" height="88" rx="3"/><rect x="445" y="415" width="72" height="88" rx="3"/>
+    <rect x="565" y="405" width="70" height="145" rx="3"/><rect x="683" y="415" width="72" height="88" rx="3"/>
+    <rect x="798" y="415" width="72" height="88" rx="3"/>
+  </g>
+  <g fill="#e7d3aa">
+    <path d="M320 405h92v12h-92zM435 405h92v12h-92zM673 405h92v12h-92zM788 405h92v12h-92z"/>
+  </g>
+  <path d="M555 570v-80a45 45 0 0 1 90 0v80z" fill="#9e443c"/>
+  <path d="M0 598 Q300 570 600 600 T1200 585 V700 H0Z" fill="#347b55" opacity=".75"/>
+  <path d="M0 640 Q300 615 600 640 T1200 625" fill="none" stroke="#c7d99b" stroke-width="7" opacity=".65"/>
+</svg>

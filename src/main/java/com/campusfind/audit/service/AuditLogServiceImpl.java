@@ -40,6 +40,13 @@ public class AuditLogServiceImpl implements AuditLogService {
         entry.setAction(truncate(action.trim(), MAX_ACTION_LENGTH));
         entry.setTarget(target);
         entry.setReportId(reportId);
+        if (reportId != null) {
+            entry.setTargetType("ITEM_REPORT");
+            entry.setTargetId(reportId.toString());
+        } else if (target != null) {
+            entry.setTargetType("USER");
+            entry.setTargetId(target.getUserId().toString());
+        }
         entry.setDetails(details == null ? null : truncate(details.trim(), MAX_DETAILS_LENGTH));
         auditLogRepository.save(entry);
     }
@@ -55,6 +62,23 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     @Override
+    @Transactional
+    public void recordTargetByIds(Integer actorUserId, String action, String targetType, String targetId, String details) {
+        User actor = userRepository.findById(actorUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Actor user not found"));
+        if (targetType == null || targetType.isBlank() || targetId == null || targetId.isBlank()) {
+            throw new IllegalArgumentException("Audit target type and ID are required");
+        }
+        AuditLog entry = new AuditLog();
+        entry.setActor(actor);
+        entry.setAction(truncate(action.trim(), MAX_ACTION_LENGTH));
+        entry.setTargetType(truncate(targetType.trim().toUpperCase(), 30));
+        entry.setTargetId(truncate(targetId.trim(), 64));
+        entry.setDetails(details == null ? null : truncate(details.trim(), MAX_DETAILS_LENGTH));
+        auditLogRepository.save(entry);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<AuditLogResponse> getAuditLogs() {
         return getAuditLogs(null, null);
@@ -67,19 +91,22 @@ public class AuditLogServiceImpl implements AuditLogService {
         return auditLogRepository.findAllWithDetailsOrderByCreatedAtDesc().stream()
                 .filter(entry -> actionFilter == null || entry.getAction().equalsIgnoreCase(actionFilter))
                 .filter(entry -> actorUserId == null || entry.getActor().getUserId().equals(actorUserId))
-                .map(entry -> new AuditLogResponse(
-                        entry.getLogId(),
-                        entry.getPublicId(),
-                        entry.getActor().getUserId(),
-                        entry.getActor().getEmail(),
-                        entry.getAction(),
-                        entry.getTarget() != null ? entry.getTarget().getUserId() : null,
-                        entry.getTarget() != null ? entry.getTarget().getEmail() : null,
-                        entry.getReportId(),
-                        entry.getDetails(),
-                        entry.getCreatedAt()
-                ))
+                .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AuditLogResponse> getRecentAuditLogs() {
+        return auditLogRepository.findTop20ByOrderByCreatedAtDesc().stream().map(this::toResponse).toList();
+    }
+
+    private AuditLogResponse toResponse(AuditLog entry) {
+        return new AuditLogResponse(entry.getLogId(), entry.getPublicId(),
+                entry.getActor().getUserId(), entry.getActor().getEmail(), entry.getAction(),
+                entry.getTarget() == null ? null : entry.getTarget().getUserId(),
+                entry.getTarget() == null ? null : entry.getTarget().getEmail(), entry.getReportId(),
+                entry.getTargetType(), entry.getTargetId(), entry.getDetails(), entry.getCreatedAt());
     }
 
     private String truncate(String value, int maxLength) {

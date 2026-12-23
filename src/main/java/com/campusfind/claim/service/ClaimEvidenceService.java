@@ -7,10 +7,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Backend 3 contract for private claim-evidence files.
- * Implementations must authorize every operation and use Backend 2's agreed private storage utility.
- */
 public interface ClaimEvidenceService {
 
     ClaimEvidenceResponse uploadEvidence(UUID claimPublicId, Integer requesterUserId, MultipartFile file);

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import userService from '../services/userService'
 
 const logs = ref([])
@@ -8,7 +8,16 @@ const error = ref('')
 const filters = reactive({
   action: '',
   actorUserId: '',
+  fromDate: '',
+  toDate: '',
 })
+
+const visibleLogs = computed(() => logs.value.filter((log) => {
+  const date = String(log.createdAt || '').slice(0, 10)
+  if (filters.fromDate && date < filters.fromDate) return false
+  if (filters.toDate && date > filters.toDate) return false
+  return true
+}))
 
 onMounted(loadLogs)
 
@@ -49,11 +58,13 @@ async function loadLogs() {
         min="1"
         placeholder="Actor user ID"
       />
+      <input v-model="filters.fromDate" type="date" aria-label="Activity from date" />
+      <input v-model="filters.toDate" type="date" aria-label="Activity through date" />
       <button type="submit">Filter</button>
       <button
         type="button"
         class="secondary"
-        @click="filters.action = ''; filters.actorUserId = ''; loadLogs()"
+        @click="filters.action = ''; filters.actorUserId = ''; filters.fromDate = ''; filters.toDate = ''; loadLogs()"
       >
         Reset
       </button>
@@ -62,7 +73,7 @@ async function loadLogs() {
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <div v-if="loading" class="table-state" role="status">Loading audit logs…</div>
-    <div v-else-if="logs.length === 0" class="table-state">No audit records match.</div>
+    <div v-else-if="visibleLogs.length === 0" class="table-state">No audit records match.</div>
 
     <div v-else class="table-wrap">
       <table>
@@ -78,7 +89,7 @@ async function loadLogs() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="log in logs" :key="log.logId ?? log.id">
+            <tr v-for="log in visibleLogs" :key="log.publicId ?? log.logId ?? log.id">
             <td>#{{ log.logId ?? log.id }}</td>
             <td>{{ log.createdAt ? new Date(log.createdAt).toLocaleString() : '—' }}</td>
             <td><span class="action-pill">{{ log.action }}</span></td>
@@ -95,17 +106,17 @@ async function loadLogs() {
 
 <style scoped>
 .eyebrow {
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 h1 {
   margin: 8px 0;
-  color: #20332d;
+  color: #0f2744;
   font: 700 30px Manrope, sans-serif;
 }
 .intro {
-  color: #77817b;
+  color: #5a6e85;
   font-size: 13px;
 }
 .audit-toolbar {
@@ -118,7 +129,7 @@ h1 {
   flex: 1 1 200px;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid #dfe3d9;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
   font-size: 12px;
@@ -128,20 +139,20 @@ h1 {
   padding: 0 14px;
   border: 0;
   border-radius: 5px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
 .audit-toolbar button.secondary {
-  border: 1px solid #dfe3d9;
+  border: 1px solid #dbe4f0;
   background: #fff;
-  color: #315f4d;
+  color: #0a468c;
 }
 .table-wrap {
   overflow: auto;
-  border: 1px solid #e5e8de;
+  border: 1px solid #dbe4f0;
   border-radius: 7px;
   background: #fff;
 }
@@ -153,12 +164,12 @@ table {
 th,
 td {
   padding: 12px 14px;
-  border-bottom: 1px solid #eef0ea;
+  border-bottom: 1px solid #eef3fa;
   font-size: 12px;
 }
 th {
-  background: #f6f7f3;
-  color: #758078;
+  background: #f1f5fb;
+  color: #5a6e85;
   font-size: 10px;
   text-transform: uppercase;
 }
@@ -166,15 +177,15 @@ th {
   display: inline-block;
   padding: 3px 8px;
   border-radius: 4px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font: 700 10px 'DM Mono', monospace;
 }
 .table-state {
   padding: 40px;
-  border: 1px dashed #d8ddd0;
+  border: 1px dashed #dbe4f0;
   border-radius: 7px;
-  color: #77817b;
+  color: #5a6e85;
   text-align: center;
 }
 .error {

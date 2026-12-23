@@ -23,6 +23,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceImplTest {
     @Mock NotificationRepository notificationRepository;
+    @Mock com.campusfind.service.EmailService emailService;
     @InjectMocks NotificationServiceImpl service;
 
     @Test void unreadCountComesFromCurrentUsersNotifications() {
@@ -71,6 +72,7 @@ class NotificationServiceImplTest {
 
     @Test void createNotificationPersistsUnreadNotificationWithType() {
         User user = mock(User.class);
+        when(user.getEmail()).thenReturn("student@campusfind.edu");
         ItemReport report = mock(ItemReport.class);
         Claim claim = mock(Claim.class);
         when(notificationRepository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -82,5 +84,7 @@ class NotificationServiceImplTest {
                 && n.getReport() == report && n.getClaim() == claim
                 && "CLAIM_UPDATE".equals(n.getNotificationType())
                 && !n.isRead()));
+        verify(emailService).sendNotificationEmailAsync(
+                "student@campusfind.edu", "Claim approved", "Your claim was approved");
     }
 }

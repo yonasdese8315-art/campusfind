@@ -9,6 +9,8 @@ import java.util.Optional;
 public interface CategoryRepository extends JpaRepository<Category, Integer> {
     List<Category> findAllByOrderByCategoryNameAsc();
 
+    List<Category> findByActiveTrueOrderByCategoryNameAsc();
+
     Optional<Category> findByCategoryNameIgnoreCase(String categoryName);
 
     boolean existsByCategoryNameIgnoreCase(String categoryName);

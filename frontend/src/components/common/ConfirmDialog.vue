@@ -101,9 +101,9 @@ body.dialog-open {
 .confirm-dialog {
   width: min(100%, 420px);
   padding: 26px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 9px;
-  background: #faf9f6;
+  background: #f1f5fb;
   box-shadow: 0 18px 60px #0003;
 }
 
@@ -113,8 +113,8 @@ body.dialog-open {
   height: 38px;
   place-items: center;
   border-radius: 50%;
-  background: #e9ecdf;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-size: 20px;
   font-weight: 700;
 }
@@ -126,7 +126,7 @@ body.dialog-open {
 
 .confirm-dialog h2 {
   margin: 18px 0 8px;
-  color: #20332d;
+  color: #0f2744;
   font: 700 20px Manrope, sans-serif;
 }
 
@@ -148,7 +148,7 @@ body.dialog-open {
   padding: 10px 14px;
   border: 0;
   border-radius: 5px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
   font-weight: 700;
   cursor: pointer;
@@ -165,7 +165,7 @@ body.dialog-open {
 }
 
 .dialog-button:focus-visible {
-  outline: 3px solid #315f4d55;
+  outline: 3px solid #0a468c55;
   outline-offset: 2px;
 }
 </style>

@@ -14,6 +14,28 @@ public record CreateItemRequest(
         @NotNull ReportType reportType,
         @NotNull Integer categoryId,
         Integer locationId,
-        @NotNull @PastOrPresent LocalDate incidentDate
+        @Size(max = 150) String locationDetail,
+        @NotNull @PastOrPresent LocalDate incidentDate,
+        @Size(max = 1000) String verificationDetails
 ) {
+    public CreateItemRequest(
+            String itemName,
+            String description,
+            ReportType reportType,
+            Integer categoryId,
+            Integer locationId,
+            LocalDate incidentDate) {
+        this(itemName, description, reportType, categoryId, locationId, null, incidentDate, null);
+    }
+
+    public CreateItemRequest(
+            String itemName,
+            String description,
+            ReportType reportType,
+            Integer categoryId,
+            Integer locationId,
+            String locationDetail,
+            LocalDate incidentDate) {
+        this(itemName, description, reportType, categoryId, locationId, locationDetail, incidentDate, null);
+    }
 }

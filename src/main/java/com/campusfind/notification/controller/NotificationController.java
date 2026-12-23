@@ -15,6 +15,7 @@ import java.util.List;
 /** REST endpoints for a user's private notifications. */
 @RestController
 @RequestMapping("/api/notifications")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class NotificationController {
     private final NotificationService notificationService;
 

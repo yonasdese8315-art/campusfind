@@ -44,13 +44,8 @@ async function handleSubmit(payload) {
   submitting.value = true
   error.value = ''
   try {
-    const created = await itemService.create(payload)
-    const id = created?.reportId ?? created?.id
-    if (id) {
-      await router.push({ name: 'ItemDetails', params: { id } })
-    } else {
-      await router.push(payload.reportType === 'FOUND' ? '/found-items' : '/lost-items')
-    }
+    await itemService.create(payload)
+    await router.push({ name: 'MyReports' })
   } catch (requestError) {
     error.value = requestError.message
   } finally {

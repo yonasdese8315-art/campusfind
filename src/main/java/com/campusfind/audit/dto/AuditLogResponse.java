@@ -12,6 +12,8 @@ public record AuditLogResponse(
         Integer targetUserId,
         String targetEmail,
         Integer reportId,
+        String targetType,
+        String targetId,
         String details,
         LocalDateTime createdAt
 ) {

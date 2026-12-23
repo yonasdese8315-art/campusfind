@@ -62,6 +62,12 @@ class AuthServiceTest {
     private JwtService jwtService;
     @Mock
     private AuditLogService auditLogService;
+    @Mock
+    private com.campusfind.security.LoginAttemptService loginAttemptService;
+    @Mock
+    private com.campusfind.common.validation.EmailValidator emailValidator;
+    @Mock
+    private com.campusfind.service.EmailService emailService;
 
     private PasswordEncoder passwordEncoder;
     private AuthServiceImpl authService;
@@ -78,8 +84,10 @@ class AuthServiceTest {
                 passwordEncoder,
                 authenticationManager,
                 jwtService,
-                auditLogService
-        );
+                auditLogService,
+                loginAttemptService,
+                emailValidator,
+                emailService);
     }
 
     @Test
@@ -96,6 +104,7 @@ class AuthServiceTest {
         userRole.setRoleId(1);
         userRole.setRoleName("USER");
 
+        when(emailValidator.validateWithMessage("yonas@campusfind.edu")).thenReturn(null); // Valid email
         when(userRepository.existsByEmail("yonas@campusfind.edu")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User saved = inv.getArgument(0);
@@ -127,6 +136,7 @@ class AuthServiceTest {
         assertEquals("USER", roleCaptor.getValue().getRole().getRoleName());
 
         verify(auditLogService).record(any(User.class), eq("USER_REGISTERED"), any(User.class), eq(null), any());
+        verify(emailService).sendWelcomeEmailAsync("yonas@campusfind.edu", "Yonas Dessie");
         assertEquals(List.of("USER"), response.roles());
         assertEquals(UserType.STUDENT, response.userType());
     }
@@ -141,6 +151,7 @@ class AuthServiceTest {
                 "GUEST"
         );
 
+        when(emailValidator.validateWithMessage("dup@campusfind.edu")).thenReturn(null); // Valid email format
         when(userRepository.existsByEmail("dup@campusfind.edu")).thenReturn(true);
 
         assertThrows(ConflictException.class, () -> authService.register(request));
@@ -157,9 +168,47 @@ class AuthServiceTest {
                 "ADMIN"
         );
 
+        when(emailValidator.validateWithMessage("test@campusfind.edu")).thenReturn(null); // Valid email
         when(userRepository.existsByEmail("test@campusfind.edu")).thenReturn(false);
 
         assertThrows(BadRequestException.class, () -> authService.register(request));
+        verify(userRepository, never()).save(any());
+    }
+    
+    @Test
+    void registerRejectsInvalidEmailFormat() {
+        RegisterRequest request = new RegisterRequest(
+                "Test User",
+                "invalid-email",
+                "StrongPass123!",
+                null,
+                "STUDENT"
+        );
+
+        when(emailValidator.validateWithMessage("invalid-email")).thenReturn("Please enter your correct email");
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> authService.register(request));
+        assertEquals("Please enter your correct email", exception.getMessage());
+        verify(userRepository, never()).existsByEmail(any());
+        verify(userRepository, never()).save(any());
+    }
+    
+    @Test
+    void registerRejectsDisposableEmailDomain() {
+        RegisterRequest request = new RegisterRequest(
+                "Test User",
+                "test@tempmail.com",
+                "StrongPass123!",
+                null,
+                "STUDENT"
+        );
+
+        when(emailValidator.validateWithMessage("test@tempmail.com"))
+                .thenReturn("Disposable email addresses are not allowed");
+
+        BadRequestException exception = assertThrows(BadRequestException.class, () -> authService.register(request));
+        assertEquals("Disposable email addresses are not allowed", exception.getMessage());
+        verify(userRepository, never()).existsByEmail(any());
         verify(userRepository, never()).save(any());
     }
 
@@ -182,7 +231,7 @@ class AuthServiceTest {
         when(userService.toUserResponse(user, List.of("USER")))
                 .thenReturn(userMapper.toResponse(user, List.of("USER")));
 
-        AuthResponse response = authService.login(new LoginRequest("Yonas@CampusFind.Edu", "StrongPass123!"), null, null);
+        AuthResponse response = authService.login(new LoginRequest("Yonas@CampusFind.Edu", "StrongPass123!"));
 
         assertEquals("jwt-token-value", response.token());
         assertEquals("Bearer", response.tokenType());
@@ -196,6 +245,6 @@ class AuthServiceTest {
                 .thenThrow(new BadCredentialsException("Bad credentials"));
 
         assertThrows(BadCredentialsException.class, () ->
-                authService.login(new LoginRequest("yonas@campusfind.edu", "wrong"), null, null));
+                authService.login(new LoginRequest("yonas@campusfind.edu", "wrong")));
     }
 }

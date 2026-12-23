@@ -54,7 +54,7 @@ class CategoryServiceTest {
     void getAllCategoriesReturnsOrderedResponses() {
         Category electronics = category(1, "Electronics", "Devices");
         Category keys = category(2, "Keys", "Key rings");
-        when(categoryRepository.findAllByOrderByCategoryNameAsc()).thenReturn(List.of(electronics, keys));
+        when(categoryRepository.findByActiveTrueOrderByCategoryNameAsc()).thenReturn(List.of(electronics, keys));
 
         List<CategoryResponse> responses = categoryService.getAllCategories();
 
@@ -80,7 +80,7 @@ class CategoryServiceTest {
         assertEquals(10, response.categoryId());
         assertEquals("Electronics", response.categoryName());
         assertEquals(null, response.description());
-        verify(auditLogService).recordByIds(eq(1), eq("CREATE_CATEGORY"), isNull(), isNull(), contains("Electronics"));
+        verify(auditLogService).recordTargetByIds(eq(1), eq("CREATE_CATEGORY"), eq("CATEGORY"), eq("10"), contains("Electronics"));
     }
 
     @Test
@@ -106,28 +106,32 @@ class CategoryServiceTest {
 
         assertEquals("Luggage", response.categoryName());
         assertEquals("Bags and suitcases", response.description());
-        verify(auditLogService).recordByIds(eq(2), eq("UPDATE_CATEGORY"), isNull(), isNull(), contains("Luggage"));
+        verify(auditLogService).recordTargetByIds(eq(2), eq("UPDATE_CATEGORY"), eq("CATEGORY"), eq("3"), contains("Luggage"));
     }
 
     @Test
-    void deleteCategoryBlocksWhenReferencedByItems() {
+    void deleteCategorySoftDeactivatesEvenWhenItemReportsReferenceIt() {
         Category existing = category(4, "Documents", "ID cards");
         when(categoryRepository.findById(4)).thenReturn(Optional.of(existing));
-        when(itemReportRepository.existsByCategoryCategoryId(4)).thenReturn(true);
+        when(categoryRepository.save(existing)).thenReturn(existing);
 
-        assertThrows(ConflictException.class, () -> categoryService.deleteCategory(1, 4));
+        categoryService.deleteCategory(1, 4);
+
+        assertEquals(false, existing.isActive());
+        verify(categoryRepository).save(existing);
+        verify(auditLogService).recordTargetByIds(eq(1), eq("UPDATE_CATEGORY_STATUS"), eq("CATEGORY"), eq("4"), contains("active=false"));
     }
 
     @Test
-    void deleteCategoryDeletesUnusedCategory() {
+    void deleteCategorySoftDeactivatesUnusedCategoryToo() {
         Category existing = category(5, "Other", "Misc");
         when(categoryRepository.findById(5)).thenReturn(Optional.of(existing));
-        when(itemReportRepository.existsByCategoryCategoryId(5)).thenReturn(false);
+        when(categoryRepository.save(existing)).thenReturn(existing);
 
         categoryService.deleteCategory(1, 5);
 
-        verify(categoryRepository).delete(existing);
-        verify(auditLogService).recordByIds(eq(1), eq("DELETE_CATEGORY"), isNull(), isNull(), contains("Other"));
+        verify(categoryRepository).save(existing);
+        assertEquals(false, existing.isActive());
     }
 
     @Test
@@ -142,6 +146,7 @@ class CategoryServiceTest {
         category.setCategoryId(id);
         category.setCategoryName(name);
         category.setDescription(description);
+        category.setActive(true);
         return category;
     }
 }

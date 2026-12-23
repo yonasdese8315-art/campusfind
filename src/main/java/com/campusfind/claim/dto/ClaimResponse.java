@@ -8,12 +8,19 @@ import java.util.UUID;
 public record ClaimResponse(
         UUID publicId,
         UUID reportPublicId,
+        Integer reportId,
+        String itemName,
         UUID claimantPublicId,
         String claimantName,
+        String claimantEmail,
+        String claimantUserType,
         String verificationAnswer,
         ClaimStatus status,
         UUID reviewedByPublicId,
         String reviewNote,
+        UUID assignedOfficerPublicId,
+        String assignedOfficerName,
+        LocalDateTime assignedAt,
         LocalDateTime createdAt,
         LocalDateTime reviewedAt
 ) {

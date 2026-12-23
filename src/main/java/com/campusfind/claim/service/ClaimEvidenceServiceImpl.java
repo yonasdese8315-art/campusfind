@@ -1,8 +1,10 @@
 package com.campusfind.claim.service;
 
+import com.campusfind.common.file.FileSignatureValidator;
 import com.campusfind.claim.dto.ClaimEvidenceResponse;
 import com.campusfind.claim.entity.Claim;
 import com.campusfind.claim.entity.ClaimEvidence;
+import com.campusfind.claim.entity.ClaimStatus;
 import com.campusfind.claim.repository.ClaimEvidenceRepository;
 import com.campusfind.claim.repository.ClaimRepository;
 import com.campusfind.user.repository.UserRepository;
@@ -49,7 +51,14 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
     @Transactional
     public ClaimEvidenceResponse uploadEvidence(UUID claimPublicId, Integer requesterUserId, MultipartFile file) {
         Claim claim = findClaim(claimPublicId);
-        requireClaimAccess(claim, requesterUserId);
+        if (!claim.getClaimant().getUserId().equals(requesterUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the claimant can upload evidence");
+        }
+        if (claim.getStatus() != ClaimStatus.PENDING
+                && claim.getStatus() != ClaimStatus.ADDITIONAL_INFORMATION_REQUIRED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Evidence can only be uploaded before review or when additional information is requested");
+        }
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Evidence file is required");
         }
@@ -57,6 +66,9 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Evidence file must not exceed 5 MB");
         }
         String contentType = normalizeContentType(file.getContentType());
+        if (!FileSignatureValidator.matches(file, contentType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Evidence content does not match the declared file type");
+        }
         String extension = extensionFor(contentType);
         String storedName = UUID.randomUUID() + extension;
         try {
@@ -80,7 +92,7 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
     @Transactional(readOnly = true)
     public List<ClaimEvidenceResponse> getEvidenceForClaim(UUID claimPublicId, Integer requesterUserId) {
         Claim claim = findClaim(claimPublicId);
-        requireClaimAccess(claim, requesterUserId);
+        requireEvidenceReadAccess(claim, requesterUserId);
         return evidenceRepository.findByClaim_ClaimIdOrderByUploadedAtDesc(claim.getClaimId())
                 .stream().map(this::toResponse).toList();
     }
@@ -89,7 +101,7 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
     @Transactional(readOnly = true)
     public EvidenceDownload downloadEvidence(UUID claimPublicId, Integer evidenceId, Integer requesterUserId) {
         Claim claim = findClaim(claimPublicId);
-        requireClaimAccess(claim, requesterUserId);
+        requireEvidenceReadAccess(claim, requesterUserId);
         ClaimEvidence evidence = evidenceRepository.findByEvidenceIdAndClaim_ClaimId(evidenceId, claim.getClaimId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evidence not found"));
         Path path = Path.of(evidence.getFilePath()).toAbsolutePath().normalize();
@@ -105,8 +117,11 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Claim not found"));
     }
 
-    private void requireClaimAccess(Claim claim, Integer requesterUserId) {
-        if (claim.getClaimant().getUserId().equals(requesterUserId) || hasOfficerRole()) return;
+    private void requireEvidenceReadAccess(Claim claim, Integer requesterUserId) {
+        if (claim.getClaimant().getUserId().equals(requesterUserId)) return;
+        if (hasAdminRole()) return;
+        if (hasOfficerRole() && claim.getAssignedOfficer() != null
+                && claim.getAssignedOfficer().getUserId().equals(requesterUserId)) return;
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to access this claim evidence");
     }
 
@@ -114,7 +129,13 @@ public class ClaimEvidenceServiceImpl implements ClaimEvidenceService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) return false;
         return authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
-                .anyMatch(role -> role.equals("ROLE_OFFICER") || role.equals("ROLE_ADMIN"));
+                .anyMatch(role -> role.equals("ROLE_OFFICER"));
+    }
+
+    private boolean hasAdminRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority).anyMatch(role -> role.equals("ROLE_ADMIN"));
     }
 
     private String normalizeContentType(String type) {

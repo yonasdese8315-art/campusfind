@@ -37,7 +37,7 @@ defineEmits(['view'])
     </div>
 
     <ul v-else>
-      <li v-for="claim in claims" :key="claim.claimId ?? claim.id">
+      <li v-for="claim in claims" :key="claim.publicId ?? claim.claimId ?? claim.id">
         <ClaimCard :claim="claim" @view="$emit('view', $event)" />
       </li>
     </ul>
@@ -55,10 +55,10 @@ defineEmits(['view'])
 .claim-list > p,
 .claim-list__empty {
   padding: 28px;
-  border: 1px dashed #d8ddd0;
+  border: 1px dashed #dbe4f0;
   border-radius: 8px;
-  background: #f6f6f1;
-  color: #77817b;
+  background: #f1f5fb;
+  color: #5a6e85;
   text-align: center;
 }
 .claim-list__empty strong {

@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -62,10 +63,14 @@ public class JwtService {
                 .toList();
 
         Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("jti", UUID.randomUUID().toString());
         payload.put("sub", userDetails.getUsername());
         payload.put("userId", userDetails.getUserId());
         payload.put("roles", roles);
         payload.put("iat", nowSeconds);
+        payload.put("pwdv", userDetails.getUser().getPasswordChangedAt() == null
+                ? 0L
+                : userDetails.getUser().getPasswordChangedAt().toInstant(java.time.ZoneOffset.UTC).toEpochMilli());
         payload.put("exp", expiresAtSeconds);
 
         try {
@@ -92,13 +97,33 @@ public class JwtService {
         return userIdObj instanceof Number num ? num.intValue() : null;
     }
 
+    public String extractRevocationKey(String token) {
+        Map<String, Object> claims = parseAndVerifyClaims(token);
+        Object jti = claims.get("jti");
+        if (jti instanceof String str && !str.isBlank()) {
+            return str;
+        }
+        return TokenRevocationService.fallbackKey(token);
+    }
+
+    public long extractExpirationEpochSeconds(String token) {
+        Object expObj = parseAndVerifyClaims(token).get("exp");
+        return expObj instanceof Number num ? num.longValue() : 0L;
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
         try {
             Map<String, Object> claims = parseAndVerifyClaims(token);
             boolean identityMatches;
             Object userIdObj = claims.get("userId");
             if (userDetails instanceof CustomUserDetails custom && userIdObj instanceof Number num) {
-                identityMatches = Objects.equals(num.intValue(), custom.getUserId());
+                Object passwordVersionClaim = claims.get("pwdv");
+                long tokenPasswordVersion = passwordVersionClaim instanceof Number version ? version.longValue() : 0L;
+                long currentPasswordVersion = custom.getUser().getPasswordChangedAt() == null
+                        ? 0L
+                        : custom.getUser().getPasswordChangedAt().toInstant(java.time.ZoneOffset.UTC).toEpochMilli();
+                identityMatches = Objects.equals(num.intValue(), custom.getUserId())
+                        && tokenPasswordVersion == currentPasswordVersion;
             } else {
                 Object subject = claims.get("sub");
                 identityMatches = subject instanceof String str

@@ -14,6 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/audit-logs")
 @PreAuthorize("hasRole('ADMIN')")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class AuditLogController {
     private final AuditLogService auditLogService;
 

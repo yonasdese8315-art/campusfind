@@ -9,7 +9,8 @@ public class CategoryMapper {
         return new CategoryResponse(
                 category.getCategoryId(),
                 category.getCategoryName(),
-                category.getDescription()
+                category.getDescription(),
+                category.isActive()
         );
     }
 }

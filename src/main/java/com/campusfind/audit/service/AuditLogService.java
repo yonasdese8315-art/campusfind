@@ -10,7 +10,11 @@ public interface AuditLogService {
 
     void recordByIds(Integer actorUserId, String action, Integer targetUserId, Integer reportId, String details);
 
+    void recordTargetByIds(Integer actorUserId, String action, String targetType, String targetId, String details);
+
     List<AuditLogResponse> getAuditLogs();
 
     List<AuditLogResponse> getAuditLogs(String action, Integer actorUserId);
+
+    List<AuditLogResponse> getRecentAuditLogs();
 }

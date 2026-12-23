@@ -17,7 +17,8 @@ function extractRoles(user) {
     ...(Array.isArray(user.roles) ? user.roles : user.roles ? [user.roles] : []),
     ...(Array.isArray(user.authorities) ? user.authorities : user.authorities ? [user.authorities] : []),
   ]
-  return [...new Set(candidates.map(normalizeRole).filter(Boolean))]
+  const roles = new Set(candidates.map(normalizeRole).filter(Boolean))
+  return [...roles]
 }
 
 const state = reactive({
@@ -51,6 +52,15 @@ async function initialize() {
   }
 }
 
+function setTokenDirectly(token) {
+  state.token = token
+  authService.setToken(token)
+}
+
+function setError(message) {
+  state.error = message
+}
+
 async function login(credentials) {
   state.loading = true
   state.error = ''
@@ -68,6 +78,10 @@ async function login(credentials) {
     state.initialized = true
     return response
   } catch (error) {
+    authService.clearSession()
+    state.user = null
+    state.token = null
+    state.initialized = true
     state.error = error.message
     throw error
   } finally {
@@ -122,7 +136,8 @@ if (typeof window !== 'undefined') {
 export function useAuthStore() {
   const roles = computed(() => extractRoles(state.user))
   const isAdmin = computed(() => roles.value.includes('ADMIN'))
-  const isOfficer = computed(() => roles.value.includes('OFFICER') || roles.value.includes('ADMIN'))
+  const isOfficer = computed(() => roles.value.includes('OFFICER'))
+  const isWorkspaceUser = computed(() => isOfficer.value || isAdmin.value)
 
   function hasRole(roleName) {
     return roles.value.includes(normalizeRole(roleName))
@@ -137,6 +152,7 @@ export function useAuthStore() {
     roles,
     isAdmin,
     isOfficer,
+    isWorkspaceUser,
     isAuthenticated: computed(() => Boolean(state.token)),
     hasRole,
     setUser,
@@ -145,5 +161,7 @@ export function useAuthStore() {
     register,
     logout,
     clearError,
+    setTokenDirectly,
+    setError,
   }
 }

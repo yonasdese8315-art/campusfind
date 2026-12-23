@@ -1,9 +1,8 @@
 package com.campusfind.handover.entity;
 
-import com.campusfind.handover.entity.HandoverType;
 import com.campusfind.claim.entity.Claim;
 import com.campusfind.item.entity.ItemReport;
-import com.campusfind.location.entity.Office;
+import com.campusfind.location.entity.Location;
 import com.campusfind.user.entity.User;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -32,9 +31,9 @@ public class ItemHandover {
     @JoinColumn(name = "officer_id", nullable = false)
     private User officer;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "office_id", nullable = false)
-    private Office office;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "location_id")
+    private Location location;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "handover_type", nullable = false, length = 10)
@@ -70,8 +69,8 @@ public class ItemHandover {
     public void setClaim(Claim claim) { this.claim = claim; }
     public User getOfficer() { return officer; }
     public void setOfficer(User officer) { this.officer = officer; }
-    public Office getOffice() { return office; }
-    public void setOffice(Office office) { this.office = office; }
+    public Location getLocation() { return location; }
+    public void setLocation(Location location) { this.location = location; }
     public HandoverType getHandoverType() { return handoverType; }
     public void setHandoverType(HandoverType handoverType) { this.handoverType = handoverType; }
     public String getGiverName() { return giverName; }

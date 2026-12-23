@@ -24,6 +24,20 @@ const userService = {
     return data
   },
 
+  async requestEmailVerificationOTP() {
+    const response = await api.post('/users/me/email-verification/request-otp')
+    return {
+      message: response.apiMessage,
+      expiresAt: response.data?.expiresAt || null,
+      expirySeconds: response.data?.expirySeconds || 300,
+    }
+  },
+
+  async verifyEmailOTP(otpCode) {
+    const { data } = await api.post('/users/me/email-verification/verify-otp', { otpCode })
+    return data
+  },
+
   async list(params = {}) {
     const query = {}
     if (params.status) query.status = params.status

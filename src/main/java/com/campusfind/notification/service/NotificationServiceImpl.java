@@ -7,9 +7,12 @@ import com.campusfind.notification.entity.Notification;
 import com.campusfind.user.entity.User;
 import com.campusfind.notification.entity.NotificationType;
 import com.campusfind.notification.repository.NotificationRepository;
+import com.campusfind.service.EmailService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -17,9 +20,11 @@ import java.util.List;
 @Service
 public class NotificationServiceImpl implements NotificationService {
     private final NotificationRepository notificationRepository;
+    private final EmailService emailService;
 
-    public NotificationServiceImpl(NotificationRepository notificationRepository) {
+    public NotificationServiceImpl(NotificationRepository notificationRepository, EmailService emailService) {
         this.notificationRepository = notificationRepository;
+        this.emailService = emailService;
     }
 
     @Override
@@ -66,6 +71,20 @@ public class NotificationServiceImpl implements NotificationService {
         notification.setMessage(message);
         notification.setRead(false);
         notificationRepository.save(notification);
+
+        String recipientEmail = user == null ? null : user.getEmail();
+        if (recipientEmail != null && !recipientEmail.isBlank()) {
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        emailService.sendNotificationEmailAsync(recipientEmail, title, message);
+                    }
+                });
+            } else {
+                emailService.sendNotificationEmailAsync(recipientEmail, title, message);
+            }
+        }
     }
 
     private NotificationResponse toResponse(Notification notification) {

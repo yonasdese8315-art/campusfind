@@ -1,0 +1,37 @@
+$kind: http-request
+url: "{{baseUrl}}/api/items"
+method: POST
+headers:
+  Authorization: Bearer {{userToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "itemName": "CampusFind Postman test item",
+      "description": "Disposable API test record; safe to delete after running against a test database.",
+      "reportType": "LOST",
+      "categoryId": {{categoryId}},
+      "locationId": null,
+      "incidentDate": "{{testIncidentDate}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (pm.environment.get('allowWrites') !== 'true' || !pm.environment.get('userToken') || !pm.environment.get('categoryId')) {
+          pm.execution.skipRequest();
+      }
+      pm.collectionVariables.set('testIncidentDate', new Date().toISOString().slice(0, 10));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Test report is created with 201', function () {
+          pm.response.to.have.status(201);
+          const item = pm.response.json().data;
+          pm.expect(item.reportId).to.be.a('number');
+          pm.expect(item.publicId).to.be.a('string');
+          pm.collectionVariables.set('testReportId', String(item.reportId));
+          pm.collectionVariables.set('testReportPublicId', item.publicId);
+      });
+    language: text/javascript
+order: 1200

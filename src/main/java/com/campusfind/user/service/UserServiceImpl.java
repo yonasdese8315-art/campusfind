@@ -20,6 +20,8 @@ import com.campusfind.user.entity.UserType;
 import com.campusfind.user.repository.RoleRepository;
 import com.campusfind.user.repository.UserRepository;
 import com.campusfind.user.repository.UserRoleRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,11 +70,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getUsers(AccountStatus status, UserType userType) {
-        List<User> users = userRepository.findAll().stream()
-                .filter(user -> status == null || user.getAccountStatus() == status)
-                .filter(user -> userType == null || user.getUserType() == userType)
-                .toList();
-
+        // Use database-level filtering instead of in-memory
+        Page<User> page = userRepository.findByFilters(
+                status, 
+                userType, 
+                org.springframework.data.domain.PageRequest.of(0, Integer.MAX_VALUE));
+        
+        List<User> users = page.getContent();
         if (users.isEmpty()) {
             return List.of();
         }
@@ -94,6 +98,36 @@ public class UserServiceImpl implements UserService {
                     return userMapper.toResponse(user, roles);
                 })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getUsersPage(AccountStatus status, UserType userType, Pageable pageable) {
+        // Database-level filtering and pagination
+        Page<User> userPage = userRepository.findByFilters(status, userType, pageable);
+        
+        if (userPage.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<Integer> userIds = userPage.getContent().stream()
+                .map(User::getUserId)
+                .toList();
+        
+        Map<Integer, List<String>> rolesByUserId = userRoleRepository.findWithRoleByUserIdIn(userIds).stream()
+                .collect(Collectors.groupingBy(
+                        ur -> ur.getUser().getUserId(),
+                        Collectors.mapping(ur -> ur.getRole().getRoleName(), Collectors.toList())
+                ));
+
+        return userPage.map(user -> {
+            List<String> roles = rolesByUserId.getOrDefault(user.getUserId(), List.of())
+                    .stream()
+                    .distinct()
+                    .sorted()
+                    .toList();
+            return userMapper.toResponse(user, roles);
+        });
     }
 
     @Override
@@ -140,6 +174,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException("New password must differ from current password");
         }
 
+        // Explicit password validation
+        com.campusfind.common.validation.PasswordValidator.validate(request.newPassword());
+
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         User saved = userRepository.save(user);
 
@@ -160,6 +197,9 @@ public class UserServiceImpl implements UserService {
         }
 
         User target = findUser(targetUserId);
+        if (accountStatus != AccountStatus.ACTIVE) {
+            ensureLastAdminAccessIsPreserved(target);
+        }
         AccountStatus previousStatus = target.getAccountStatus();
         target.setAccountStatus(accountStatus);
         User savedTarget = userRepository.save(target);
@@ -187,6 +227,12 @@ public class UserServiceImpl implements UserService {
         }
 
         User target = findUser(targetUserId);
+        boolean targetIsActiveAdmin = target.getAccountStatus() == AccountStatus.ACTIVE
+                && userRoleRepository.findWithRoleByUserId(targetUserId).stream()
+                        .anyMatch(assignment -> RoleName.ADMIN.name().equals(assignment.getRole().getRoleName()));
+        if (targetIsActiveAdmin && !roleNames.contains(RoleName.ADMIN)) {
+            ensureLastAdminAccessIsPreserved(target);
+        }
         userRoleRepository.deleteByUserUserId(targetUserId);
         userRoleRepository.flush();
 
@@ -276,5 +322,20 @@ public class UserServiceImpl implements UserService {
     private User findUser(Integer userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    }
+
+    private void ensureLastAdminAccessIsPreserved(User target) {
+        boolean targetIsActiveAdmin = target.getAccountStatus() == AccountStatus.ACTIVE
+                && userRoleRepository.findWithRoleByUserId(target.getUserId()).stream()
+                        .anyMatch(assignment -> RoleName.ADMIN.name().equals(assignment.getRole().getRoleName()));
+        if (!targetIsActiveAdmin) {
+            return;
+        }
+
+        roleRepository.findByRoleNameForUpdate(RoleName.ADMIN.name())
+                .orElseThrow(() -> new ResourceNotFoundException("ADMIN role is not configured"));
+        if (userRoleRepository.countUsersWithRoleAndStatus(RoleName.ADMIN.name(), AccountStatus.ACTIVE) <= 1) {
+            throw new BadRequestException("The last active administrator cannot be deactivated or removed");
+        }
     }
 }

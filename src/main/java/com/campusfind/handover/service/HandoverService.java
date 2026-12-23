@@ -17,4 +17,10 @@ public interface HandoverService {
     List<HandoverResponse> getHandoversForReport(UUID reportPublicId, Integer requesterUserId);
 
     List<HandoverResponse> getMyHandovers(Integer officerUserId);
+
+    List<HandoverResponse> getAllHandovers();
+
+    List<HandoverResponse> getRecentHandoversForOfficer(Integer officerUserId);
+
+    List<HandoverResponse> getRecentHandovers();
 }

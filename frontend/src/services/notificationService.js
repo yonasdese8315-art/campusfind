@@ -6,8 +6,19 @@ const notificationService = {
     return data
   },
 
+  async unreadCount() {
+    const { data } = await api.get('/notifications/unread-count')
+    const count = data?.unreadCount ?? data?.count ?? data
+    return Number(count) || 0
+  },
+
   async markAsRead(id) {
-    const { data } = await api.put(`/notifications/${encodeURIComponent(id)}/read`)
+    const { data } = await api.patch(`/notifications/${encodeURIComponent(id)}/read`)
+    return data
+  },
+
+  async markAllAsRead() {
+    const { data } = await api.patch('/notifications/read-all')
     return data
   },
 }

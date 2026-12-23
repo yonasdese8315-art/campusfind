@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/api/admin/users")
 @PreAuthorize("hasRole('ADMIN')")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class AdminUserController {
     private final UserService userService;
 
@@ -34,9 +36,34 @@ public class AdminUserController {
     }
 
     @GetMapping
-    public ApiResponse<List<UserResponse>> getUsers(
+    public ApiResponse<?> getUsers(
             @RequestParam(required = false) AccountStatus status,
-            @RequestParam(required = false) UserType userType) {
+            @RequestParam(required = false) UserType userType,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        
+        // If page/size provided, use pagination
+        if (page != null && size != null) {
+            org.springframework.data.domain.Pageable pageable = 
+                org.springframework.data.domain.PageRequest.of(
+                    Math.max(0, page), 
+                    Math.min(Math.max(1, size), 100)); // Max 100 per page
+            
+            org.springframework.data.domain.Page<UserResponse> userPage = 
+                userService.getUsersPage(status, userType, pageable);
+            
+            com.campusfind.common.response.PageResponse<UserResponse> pageResponse =
+                com.campusfind.common.response.PageResponse.of(userPage);
+            
+            return ApiResponse.ok(
+                String.format("Retrieved %d users (page %d of %d)", 
+                    userPage.getNumberOfElements(),
+                    userPage.getNumber() + 1,
+                    userPage.getTotalPages()),
+                pageResponse);
+        }
+        
+        // Default: return all users (backward compatible)
         return ApiResponse.ok("Users retrieved", userService.getUsers(status, userType));
     }
 

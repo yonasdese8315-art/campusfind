@@ -32,7 +32,7 @@ public class Notification {
     @Column(name = "title", nullable = false, length = 150)
     private String title;
 
-    @Column(name = "message", nullable = false, length = 1000)
+    @Column(name = "message", nullable = false, length = 500)
     private String message;
 
     @Column(name = "is_read", nullable = false)

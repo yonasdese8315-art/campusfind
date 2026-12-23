@@ -5,11 +5,16 @@ export const AUTH_TOKEN_KEY = 'campusfind_token'
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 15000,
-  withCredentials: true,
   headers: { Accept: 'application/json' },
 })
 
 api.interceptors.request.use((config) => {
+  if (config.skipAuth) {
+    config.headers?.delete?.('Authorization')
+    if (config.headers && !config.headers.delete) delete config.headers.Authorization
+    return config
+  }
+
   const token = localStorage.getItem(AUTH_TOKEN_KEY)
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -34,7 +39,7 @@ api.interceptors.response.use(
     return response
   },
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !error.config?.skipAuth) {
       localStorage.removeItem(AUTH_TOKEN_KEY)
       window.dispatchEvent(new Event('campusfind:unauthorized'))
     }

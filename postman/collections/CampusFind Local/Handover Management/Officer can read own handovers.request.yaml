@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/handovers/me"
+method: GET
+headers:
+  Authorization: Bearer {{officerToken}}
+scripts:
+  - type: beforeRequest
+    code: if (!pm.environment.get('officerToken')) pm.execution.skipRequest();
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Officer can read handover history', function () {
+          pm.response.to.have.status(200);
+          pm.expect(pm.response.json()).to.be.an('array');
+      });
+    language: text/javascript
+order: 1000

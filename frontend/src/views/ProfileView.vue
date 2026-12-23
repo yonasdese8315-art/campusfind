@@ -1,8 +1,9 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import userService from '../services/userService'
+import { calculateStrength, getStrengthDescription, getStrengthColor } from '../utils/passwordStrength'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -14,6 +15,13 @@ const saved = ref(false)
 const pwSaving = ref(false)
 const pwError = ref('')
 const pwSaved = ref(false)
+
+const emailVerifySending = ref(false)
+const emailVerifyChecking = ref(false)
+const emailVerifySent = ref(false)
+const emailVerifyCode = ref('')
+const emailVerifyError = ref('')
+const emailVerifySuccess = ref('')
 
 const form = reactive({
   fullName: '',
@@ -29,6 +37,22 @@ const pwForm = reactive({
 })
 
 const userTypes = ['STUDENT', 'STAFF', 'GUEST', 'EXTERNAL']
+
+// Compute password strength for new password
+const passwordStrength = computed(() => {
+  if (!pwForm.newPassword) return null
+  return calculateStrength(pwForm.newPassword)
+})
+
+const strengthText = computed(() => {
+  if (!passwordStrength.value) return ''
+  return getStrengthDescription(passwordStrength.value)
+})
+
+const strengthColor = computed(() => {
+  if (!passwordStrength.value) return '#64788e'
+  return getStrengthColor(passwordStrength.value)
+})
 
 function syncForm(user) {
   Object.assign(form, {
@@ -75,6 +99,20 @@ async function updatePassword() {
     return
   }
 
+  // Client-side password strength check
+  if (pwForm.newPassword.length < 8) {
+    pwError.value = 'Password must be at least 8 characters long.'
+    return
+  }
+  if (!/[a-zA-Z]/.test(pwForm.newPassword)) {
+    pwError.value = 'Password must contain at least one letter.'
+    return
+  }
+  if (!/\d/.test(pwForm.newPassword)) {
+    pwError.value = 'Password must contain at least one number.'
+    return
+  }
+
   pwSaving.value = true
   try {
     await userService.changePassword({
@@ -92,9 +130,46 @@ async function updatePassword() {
   }
 }
 
+async function sendEmailVerificationCode() {
+  emailVerifySending.value = true
+  emailVerifyError.value = ''
+  emailVerifySuccess.value = ''
+  try {
+    const result = await userService.requestEmailVerificationOTP()
+    emailVerifySent.value = true
+    emailVerifySuccess.value = result.message || 'Verification code sent to your email.'
+  } catch (requestError) {
+    emailVerifyError.value = requestError.message || 'Could not send verification code.'
+  } finally {
+    emailVerifySending.value = false
+  }
+}
+
+async function confirmEmailVerification() {
+  emailVerifyChecking.value = true
+  emailVerifyError.value = ''
+  emailVerifySuccess.value = ''
+  try {
+    const updated = await userService.verifyEmailOTP(emailVerifyCode.value.trim())
+    auth.setUser(updated)
+    syncForm(updated)
+    emailVerifySent.value = false
+    emailVerifyCode.value = ''
+    emailVerifySuccess.value = 'Email address verified successfully.'
+  } catch (requestError) {
+    emailVerifyError.value = requestError.message || 'Invalid verification code.'
+  } finally {
+    emailVerifyChecking.value = false
+  }
+}
+
 async function signOut() {
-  await auth.logout()
-  await router.push('/login')
+  try {
+    await auth.logout()
+  } catch {
+    // The local token and user state are cleared even if the API cannot be reached.
+  }
+  await router.replace({ name: 'Login' })
 }
 </script>
 
@@ -148,11 +223,34 @@ async function signOut() {
           </label>
           <label>
             New password
-            <input v-model="pwForm.newPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <input 
+              v-model="pwForm.newPassword" 
+              type="password" 
+              required 
+              minlength="8" 
+              maxlength="72" 
+              pattern="^(?=.*[a-zA-Z])(?=.*\d).+$"
+              title="Password must be at least 8 characters and contain both a letter and a number"
+              autocomplete="new-password" 
+            />
+            <div v-if="pwForm.newPassword && passwordStrength" class="password-strength">
+              <span :style="{ color: strengthColor }" class="strength-text">
+                {{ strengthText }}
+              </span>
+            </div>
           </label>
           <label>
             Confirm new password
-            <input v-model="pwForm.confirmPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <input 
+              v-model="pwForm.confirmPassword" 
+              type="password" 
+              required 
+              minlength="8" 
+              maxlength="72" 
+              pattern="^(?=.*[a-zA-Z])(?=.*\d).+$"
+              title="Password must be at least 8 characters and contain both a letter and a number"
+              autocomplete="new-password" 
+            />
           </label>
 
           <p v-if="pwError" class="profile-error" role="alert">{{ pwError }}</p>
@@ -191,8 +289,52 @@ async function signOut() {
           </div>
         </dl>
         <p class="status-note">
-          System roles (USER, OFFICER, ADMIN) and verification flags are managed by an administrator.
+          System roles (USER, OFFICER, ADMIN) and phone verification are managed by an administrator.
         </p>
+
+        <div v-if="!auth.user.value?.emailVerified" class="verify-email-box">
+          <strong>Verify your email</strong>
+          <p>Confirm ownership of your email address with a 6-digit OTP code.</p>
+          <button
+            v-if="!emailVerifySent"
+            class="verify-btn"
+            type="button"
+            :disabled="emailVerifySending"
+            @click="sendEmailVerificationCode"
+          >
+            {{ emailVerifySending ? 'Sending code…' : 'Send verification code' }}
+          </button>
+          <form v-else class="verify-form" @submit.prevent="confirmEmailVerification">
+            <label class="sr-only" for="email-otp-input">6-digit email verification code</label>
+            <input
+              id="email-otp-input"
+              v-model.trim="emailVerifyCode"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="\d{6}"
+              required
+              placeholder="Enter 6-digit code"
+              :disabled="emailVerifyChecking"
+            />
+            <div class="verify-form__actions">
+              <button class="verify-btn" type="submit" :disabled="emailVerifyChecking">
+                {{ emailVerifyChecking ? 'Verifying…' : 'Verify code' }}
+              </button>
+              <button
+                class="verify-resend"
+                type="button"
+                :disabled="emailVerifySending"
+                @click="sendEmailVerificationCode"
+              >
+                Resend
+              </button>
+            </div>
+          </form>
+          <p v-if="emailVerifyError" class="profile-error" role="alert">{{ emailVerifyError }}</p>
+          <p v-if="emailVerifySuccess" class="profile-success" role="status">{{ emailVerifySuccess }}</p>
+        </div>
+
         <button class="sign-out" type="button" @click="signOut">Log out</button>
       </aside>
     </div>
@@ -206,17 +348,17 @@ async function signOut() {
   padding-bottom: 85px;
 }
 .eyebrow {
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .profile-page h1 {
   margin: 10px 0;
-  color: #20332d;
+  color: #0f2744;
   font: 700 36px Manrope, sans-serif;
 }
 .profile-intro {
-  color: #77817b;
+  color: #5a6e85;
   font-size: 13px;
 }
 .profile-grid {
@@ -233,28 +375,28 @@ async function signOut() {
 .profile-form,
 .profile-status-card {
   padding: 24px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 8px;
   background: #fff;
 }
 .profile-form h2,
 .profile-status-card h3 {
   margin: 0 0 18px;
-  color: #20332d;
+  color: #0f2744;
   font: 700 18px Manrope, sans-serif;
 }
 .profile-form label {
   display: grid;
   gap: 7px;
   margin-bottom: 16px;
-  color: #34453b;
+  color: #1a3555;
   font-size: 12px;
   font-weight: 700;
 }
 .profile-form input,
 .profile-form select {
   padding: 12px;
-  border: 1px solid #e0e3da;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
   font: 400 13px 'DM Sans', sans-serif;
@@ -267,7 +409,7 @@ async function signOut() {
 }
 .profile-actions > a,
 .sign-out {
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
   font-weight: 700;
 }
@@ -279,7 +421,7 @@ async function signOut() {
   font-size: 12px;
 }
 .profile-success {
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
 }
 .profile-status-card dl {
@@ -292,15 +434,15 @@ async function signOut() {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 10px;
-  border-bottom: 1px solid #eef0ea;
+  border-bottom: 1px solid #eef3fa;
 }
 .profile-status-card dt {
-  color: #77817b;
+  color: #5a6e85;
   font-size: 12px;
 }
 .profile-status-card dd {
   margin: 0;
-  color: #20332d;
+  color: #0f2744;
   font-size: 12px;
   font-weight: 700;
 }
@@ -309,14 +451,14 @@ async function signOut() {
   margin-left: 5px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-size: 10px;
   font-weight: 700;
 }
 .status-note {
   margin: 16px 0 0;
-  color: #77817b;
+  color: #5a6e85;
   font-size: 12px;
   line-height: 1.6;
 }
@@ -328,6 +470,78 @@ async function signOut() {
   background: #fbe9e6;
   color: #a44337;
   cursor: pointer;
+}
+.verify-email-box {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  display: grid;
+  gap: 8px;
+}
+.verify-email-box strong {
+  color: #0f2744;
+  font-size: 13px;
+}
+.verify-email-box p {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.verify-form {
+  display: grid;
+  gap: 8px;
+}
+.verify-form input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  background: #fff;
+  font: 600 14px 'DM Mono', monospace;
+  letter-spacing: 2px;
+  text-align: center;
+}
+.verify-form__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.verify-btn {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #0a468c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.verify-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.verify-resend {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #0a468c;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.password-strength {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.strength-text {
+  display: inline-block;
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 @media (max-width: 820px) {
   .profile-grid {

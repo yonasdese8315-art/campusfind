@@ -21,6 +21,9 @@ public class Category {
     @Column(name = "description", length = 255)
     private String description;
 
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
+
     public Integer getCategoryId() {
         return categoryId;
     }
@@ -44,4 +47,7 @@ public class Category {
     public void setDescription(String description) {
         this.description = description;
     }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 }

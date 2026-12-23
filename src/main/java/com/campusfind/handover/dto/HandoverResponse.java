@@ -8,8 +8,13 @@ import java.util.UUID;
 public record HandoverResponse(
         UUID publicId,
         UUID reportPublicId,
+        String itemName,
         UUID claimPublicId,
+        String claimantName,
+        String claimantEmail,
+        String assignedOfficerName,
         UUID officerPublicId,
+        String officerName,
         Integer officeId,
         String officeName,
         HandoverType handoverType,

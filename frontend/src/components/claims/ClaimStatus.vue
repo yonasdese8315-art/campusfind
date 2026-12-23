@@ -24,14 +24,14 @@ const statusText = computed(() => normalized.value.charAt(0).toUpperCase() + nor
   padding: 4px 10px;
   border-radius: 999px;
   background: #f1f2ed;
-  color: #59655e;
+  color: #5a6e85;
   font-size: 11px;
   font-weight: 700;
 }
 .claim-status--pending { background: #fff5d9; color: #85630a; }
 .claim-status--approved,
 .claim-status--returned,
-.claim-status--active { background: #e7f3e9; color: #315f4d; }
+.claim-status--active { background: #e7f3e9; color: #0a468c; }
 .claim-status--rejected,
 .claim-status--suspended { background: #fbe9e6; color: #a44337; }
 </style>

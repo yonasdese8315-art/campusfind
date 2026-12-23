@@ -238,17 +238,17 @@ async function saveUserChanges() {
 
 <style scoped>
 .eyebrow {
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 .users-admin h1 {
   margin: 8px 0;
-  color: #20332d;
+  color: #0f2744;
   font: 700 30px Manrope, sans-serif;
 }
 .intro {
-  color: #77817b;
+  color: #5a6e85;
   font-size: 13px;
 }
 .user-toolbar {
@@ -263,10 +263,10 @@ async function saveUserChanges() {
   gap: 9px;
   flex: 1 1 220px;
   padding: 0 12px;
-  border: 1px solid #e0e3da;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
-  color: #819064;
+  color: #1672c6;
 }
 .search-wrap input {
   width: 100%;
@@ -279,10 +279,10 @@ async function saveUserChanges() {
 .user-toolbar > button {
   height: 42px;
   padding: 0 12px;
-  border: 1px solid #dfe3d9;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
   font-weight: 700;
 }
@@ -291,7 +291,7 @@ async function saveUserChanges() {
 }
 .table-wrap {
   overflow: auto;
-  border: 1px solid #e5e8de;
+  border: 1px solid #dbe4f0;
   border-radius: 7px;
   background: #fff;
 }
@@ -303,36 +303,36 @@ table {
 th,
 td {
   padding: 13px 14px;
-  border-bottom: 1px solid #eef0ea;
+  border-bottom: 1px solid #eef3fa;
   font-size: 12px;
   vertical-align: middle;
 }
 th {
-  background: #f6f7f3;
-  color: #758078;
+  background: #f1f5fb;
+  color: #5a6e85;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 td {
-  color: #34453b;
+  color: #1a3555;
 }
 .muted {
-  color: #89918b;
+  color: #64788e;
 }
 .pill {
   display: inline-block;
   margin: 2px 4px 2px 0;
   padding: 3px 8px;
   border-radius: 999px;
-  background: #eef0e9;
-  color: #34453b;
+  background: #eef3fa;
+  color: #1a3555;
   font-size: 10px;
   font-weight: 700;
 }
 .pill--green {
   background: #e7f3e9;
-  color: #315f4d;
+  color: #0a468c;
 }
 .pill--warn {
   background: #fff5d9;
@@ -346,17 +346,17 @@ td {
   padding: 7px 11px;
   border: 1px solid #d7e0cb;
   border-radius: 5px;
-  background: #edf1e6;
-  color: #315f4d;
+  background: #e8f1fb;
+  color: #0a468c;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
 .table-state {
   padding: 40px;
-  border: 1px dashed #d8ddd0;
+  border: 1px dashed #dbe4f0;
   border-radius: 7px;
-  color: #77817b;
+  color: #5a6e85;
   text-align: center;
 }
 .error {
@@ -364,7 +364,7 @@ td {
   font-size: 12px;
 }
 .success {
-  color: #315f4d;
+  color: #0a468c;
   font-size: 12px;
 }
 .modal-backdrop {
@@ -381,17 +381,17 @@ td {
   width: min(100%, 480px);
   padding: 26px;
   border-radius: 9px;
-  background: #faf9f6;
+  background: #f1f5fb;
   box-shadow: 0 18px 60px #0003;
 }
 .user-dialog h2 {
   margin: 8px 0 4px;
-  color: #20332d;
+  color: #0f2744;
   font: 700 22px Manrope, sans-serif;
 }
 .dialog-sub {
   margin: 0 0 18px;
-  color: #77817b;
+  color: #5a6e85;
   font-size: 12px;
 }
 .field {
@@ -400,18 +400,18 @@ td {
   margin-bottom: 16px;
   font-size: 12px;
   font-weight: 700;
-  color: #34453b;
+  color: #1a3555;
 }
 .field select {
   padding: 10px;
-  border: 1px solid #dfe2d9;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
 }
 .roles-fieldset {
   margin: 0 0 16px;
   padding: 12px 14px;
-  border: 1px solid #e0e3da;
+  border: 1px solid #dbe4f0;
   border-radius: 6px;
   background: #fff;
 }
@@ -419,7 +419,7 @@ td {
   padding: 0 6px;
   font-size: 11px;
   font-weight: 700;
-  color: #59655e;
+  color: #5a6e85;
 }
 .check-row {
   display: flex;
@@ -427,7 +427,7 @@ td {
   gap: 8px;
   margin: 6px 0;
   font-size: 13px;
-  color: #20332d;
+  color: #0f2744;
 }
 .close {
   position: absolute;
@@ -435,7 +435,7 @@ td {
   top: 12px;
   border: 0;
   background: transparent;
-  color: #77817b;
+  color: #5a6e85;
   font-size: 26px;
   cursor: pointer;
 }
@@ -455,11 +455,11 @@ td {
   cursor: pointer;
 }
 .cancel-btn {
-  background: #eef0e9;
-  color: #314239;
+  background: #eef3fa;
+  color: #173b63;
 }
 .save-btn {
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
 }
 </style>

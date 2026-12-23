@@ -24,6 +24,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/claims/{claimPublicId}/evidence")
+@io.swagger.v3.oas.annotations.security.SecurityRequirement(name = "bearerAuth")
 public class ClaimEvidenceController {
     private final ClaimEvidenceService evidenceService;
 
@@ -58,6 +59,7 @@ public class ClaimEvidenceController {
                 claimPublicId, evidenceId, userDetails.getUser().getUserId());
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(download.contentType()))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(download.downloadFilename(), StandardCharsets.UTF_8).build().toString())
                 .body(download.resource());

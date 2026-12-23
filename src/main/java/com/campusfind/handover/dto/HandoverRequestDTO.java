@@ -1,12 +1,13 @@
 package com.campusfind.handover.dto;
 
+import com.campusfind.handover.entity.HandoverType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
 
-public record HandoverRequest(
+public record HandoverRequestDTO(
 
         @NotNull
         UUID reportPublicId,

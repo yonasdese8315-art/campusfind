@@ -1,5 +1,5 @@
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import itemService from '../services/itemService'
 import { useAuthStore } from './auth'
 
@@ -11,21 +11,29 @@ function unwrapList(result, fallbackKey) {
 }
 
 export function useItemBoard(reportType) {
+  const route = useRoute()
   const router = useRouter()
   const auth = useAuthStore()
+  const initialCategory = route.query.categoryId || route.query.category
 
   const items = ref([])
   const categories = ref([])
   const locations = ref([])
   const loading = ref(true)
   const error = ref('')
+  const page = ref(0)
+  const pageSize = 12
+  const totalPages = ref(0)
+  const totalElements = ref(0)
 
   const filters = reactive({
     search: '',
-    categoryId: '',
+    categoryId: typeof initialCategory === 'string' ? initialCategory : '',
     locationId: '',
     status: '',
     sort: 'newest',
+    fromDate: '',
+    toDate: '',
   })
 
   async function loadMetadata() {
@@ -33,26 +41,29 @@ export function useItemBoard(reportType) {
       itemService.getCategories(),
       itemService.getLocations(),
     ])
-    if (catRes.status === 'fulfilled') {
-      categories.value = unwrapList(catRes.value, 'categories')
-    }
-    if (locRes.status === 'fulfilled') {
-      locations.value = unwrapList(locRes.value, 'locations')
-    }
+    if (catRes.status === 'fulfilled') categories.value = unwrapList(catRes.value, 'categories')
+    if (locRes.status === 'fulfilled') locations.value = unwrapList(locRes.value, 'locations')
   }
 
   async function loadItems() {
     loading.value = true
     error.value = ''
     try {
-      const result = await itemService.list({
+      const result = await itemService.listPublicPage({
         reportType,
         categoryId: filters.categoryId || undefined,
         locationId: filters.locationId || undefined,
         status: filters.status || undefined,
         keyword: filters.search || undefined,
+        fromDate: filters.fromDate || undefined,
+        toDate: filters.toDate || undefined,
+        page: page.value,
+        size: pageSize,
+        order: filters.sort,
       })
       items.value = unwrapList(result, 'items')
+      totalPages.value = Number(result?.totalPages || 0)
+      totalElements.value = Number(result?.totalElements || 0)
     } catch (requestError) {
       error.value = requestError.message
     } finally {
@@ -60,48 +71,34 @@ export function useItemBoard(reportType) {
     }
   }
 
-  const filteredItems = computed(() => {
-    const query = filters.search.toLowerCase()
-    const list = items.value.filter((item) => {
-      const itemReportType = String(item.reportType || item.type || reportType).toUpperCase()
-      if (itemReportType !== reportType) return false
-
-      if (filters.categoryId) {
-        const catId = String(item.categoryId ?? item.category?.categoryId ?? item.category?.id ?? '')
-        if (catId !== String(filters.categoryId)) return false
-      }
-
-      if (filters.locationId) {
-        const locId = String(item.locationId ?? item.location?.locationId ?? item.location?.id ?? '')
-        if (locId !== String(filters.locationId)) return false
-      }
-
-      if (filters.status) {
-        const st = String(item.status || '').toUpperCase()
-        if (st !== filters.status) return false
-      }
-
-      if (query) {
-        const hay = `${item.itemName || item.name || ''} ${item.description || ''} ${item.locationName || item.location?.buildingName || ''}`.toLowerCase()
-        if (!hay.includes(query)) return false
-      }
-
-      return true
-    })
-
-    return [...list].sort((a, b) => {
-      const dateA = new Date(a.incidentDate || a.createdAt || 0).getTime()
-      const dateB = new Date(b.incidentDate || b.createdAt || 0).getTime()
-      return filters.sort === 'oldest' ? dateA - dateB : dateB - dateA
-    })
+  watch(() => [route.query.categoryId, route.query.category], ([categoryIdValue, categoryValue]) => {
+    const value = categoryIdValue || categoryValue
+    const categoryId = typeof value === 'string' ? value : ''
+    if (filters.categoryId !== categoryId) {
+      filters.categoryId = categoryId
+      page.value = 0
+      loadItems()
+    }
   })
 
+  async function updateFilters(value) {
+    Object.assign(filters, value)
+    page.value = 0
+    await loadItems()
+  }
+
+  async function goToPage(nextPage) {
+    if (nextPage < 0 || (totalPages.value && nextPage >= totalPages.value)) return
+    page.value = nextPage
+    await loadItems()
+  }
+
   function viewItem(item) {
-    router.push({ name: 'ItemDetails', params: { id: item.reportId ?? item.id } })
+    router.push({ name: 'ItemDetails', params: { id: item.publicId ?? item.reportId ?? item.id } })
   }
 
   function claimItem(item) {
-    const id = item.reportId ?? item.id
+    const id = item.publicId ?? item.reportId ?? item.id
     if (!auth.isAuthenticated.value) {
       router.push({ name: 'Login', query: { redirect: `/items/${id}` } })
       return
@@ -109,25 +106,29 @@ export function useItemBoard(reportType) {
     router.push({ name: 'ItemDetails', params: { id }, query: { claim: '1' } })
   }
 
-  const reportPath = computed(() =>
-    auth.isAuthenticated.value
-      ? { name: 'ReportItem', query: { type: reportType } }
-      : { name: 'Login', query: { redirect: `/report-item?type=${reportType}` } },
-  )
+  const reportPath = computed(() => auth.isAuthenticated.value
+    ? { name: 'ReportItem', query: { type: reportType } }
+    : { name: 'Login', query: { redirect: `/report-item?type=${reportType}` } })
 
   onMounted(async () => {
     await Promise.all([loadMetadata(), loadItems()])
   })
 
   return {
-    items: filteredItems,
+    items,
     categories,
     locations,
     loading,
     error,
     filters,
+    page,
+    pageSize,
+    totalPages,
+    totalElements,
     reportPath,
     loadItems,
+    updateFilters,
+    goToPage,
     viewItem,
     claimItem,
   }

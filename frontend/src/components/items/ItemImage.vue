@@ -44,7 +44,7 @@ watch(
   height: 100%;
   min-height: 130px;
   overflow: hidden;
-  background: #eef0e8;
+  background: #eef3fa;
 }
 
 .item-image img {

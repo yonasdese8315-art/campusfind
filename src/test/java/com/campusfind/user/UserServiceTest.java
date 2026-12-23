@@ -149,7 +149,15 @@ class UserServiceTest {
         User guest = buildUser(2, "g@campusfind.edu", AccountStatus.SUSPENDED);
         guest.setUserType(UserType.GUEST);
 
-        when(userRepository.findAll()).thenReturn(List.of(student, guest));
+        // Mock the new findByFilters method instead of findAll
+        org.springframework.data.domain.Page<User> page = 
+            new org.springframework.data.domain.PageImpl<>(List.of(guest));
+        when(userRepository.findByFilters(
+            eq(AccountStatus.SUSPENDED), 
+            eq(UserType.GUEST), 
+            any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(page);
+        
         when(userRoleRepository.findWithRoleByUserIdIn(List.of(2)))
                 .thenReturn(List.of(buildAssignment(guest, "USER")));
 
@@ -170,6 +178,40 @@ class UserServiceTest {
     void adminCannotRemoveOwnAdminRole() {
         assertThrows(BadRequestException.class, () ->
                 userService.updateUserRoles(1, 1, Set.of(RoleName.USER)));
+    }
+
+    @Test
+    void finalActiveAdminCannotBeDeactivated() {
+        User finalAdmin = buildUser(2, "admin@campusfind.edu", AccountStatus.ACTIVE);
+        when(userRepository.findById(2)).thenReturn(Optional.of(finalAdmin));
+        when(userRoleRepository.findWithRoleByUserId(2))
+                .thenReturn(List.of(buildAssignment(finalAdmin, RoleName.ADMIN.name())));
+        when(roleRepository.findByRoleNameForUpdate(RoleName.ADMIN.name()))
+                .thenReturn(Optional.of(buildRole(3, RoleName.ADMIN.name())));
+        when(userRoleRepository.countUsersWithRoleAndStatus(RoleName.ADMIN.name(), AccountStatus.ACTIVE))
+                .thenReturn(1L);
+
+        assertThrows(BadRequestException.class,
+                () -> userService.updateAccountStatus(1, 2, AccountStatus.SUSPENDED));
+
+        verify(userRepository, org.mockito.Mockito.never()).save(any(User.class));
+    }
+
+    @Test
+    void finalActiveAdminCannotBeDemoted() {
+        User finalAdmin = buildUser(2, "admin@campusfind.edu", AccountStatus.ACTIVE);
+        when(userRepository.findById(2)).thenReturn(Optional.of(finalAdmin));
+        when(userRoleRepository.findWithRoleByUserId(2))
+                .thenReturn(List.of(buildAssignment(finalAdmin, RoleName.ADMIN.name())));
+        when(roleRepository.findByRoleNameForUpdate(RoleName.ADMIN.name()))
+                .thenReturn(Optional.of(buildRole(3, RoleName.ADMIN.name())));
+        when(userRoleRepository.countUsersWithRoleAndStatus(RoleName.ADMIN.name(), AccountStatus.ACTIVE))
+                .thenReturn(1L);
+
+        assertThrows(BadRequestException.class,
+                () -> userService.updateUserRoles(1, 2, Set.of(RoleName.USER)));
+
+        verify(userRoleRepository, org.mockito.Mockito.never()).deleteByUserUserId(2);
     }
 
     @Test

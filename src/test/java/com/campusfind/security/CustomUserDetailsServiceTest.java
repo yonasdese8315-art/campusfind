@@ -89,6 +89,24 @@ class CustomUserDetailsServiceTest {
     }
 
     @Test
+    void adminReceivesOnlyItsAssignedAuthority() {
+        User admin = new User();
+        admin.setUserId(9);
+        admin.setEmail("admin@campusfind.edu");
+        admin.setPasswordHash("hashed");
+        admin.setAccountStatus(AccountStatus.ACTIVE);
+        when(userRepository.findById(9)).thenReturn(Optional.of(admin));
+        when(userRoleRepository.findWithRoleByUserId(9)).thenReturn(List.of(assignment(admin, 3, "ADMIN")));
+
+        UserDetails details = userDetailsService.loadUserById(9);
+        Set<String> authorities = details.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+
+        assertEquals(Set.of("ROLE_ADMIN"), authorities);
+    }
+
+    @Test
     void throwsWhenUserDoesNotExist() {
         when(userRepository.findByEmail("missing@campusfind.edu")).thenReturn(Optional.empty());
         when(userRepository.findById(99)).thenReturn(Optional.empty());

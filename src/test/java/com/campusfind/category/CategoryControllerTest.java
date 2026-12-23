@@ -11,6 +11,7 @@ import com.campusfind.security.CustomUserDetails;
 import com.campusfind.security.CustomUserDetailsService;
 import com.campusfind.security.JwtAuthenticationFilter;
 import com.campusfind.security.JwtService;
+import com.campusfind.security.TokenRevocationService;
 import com.campusfind.security.PasswordConfig;
 import com.campusfind.user.entity.AccountStatus;
 import com.campusfind.user.entity.User;
@@ -56,6 +57,15 @@ class CategoryControllerTest {
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
+
+    @MockitoBean
+    private TokenRevocationService tokenRevocationService;
+
+    @MockitoBean
+    private com.campusfind.security.OAuth2LoginSuccessHandler oauth2LoginSuccessHandler;
+
+    @MockitoBean
+    private org.springframework.security.oauth2.client.registration.ClientRegistrationRepository clientRegistrationRepository;
 
     @Test
     void getCategoriesIsPubliclyAccessible() throws Exception {

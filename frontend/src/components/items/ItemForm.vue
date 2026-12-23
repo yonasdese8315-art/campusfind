@@ -18,6 +18,7 @@ const form = reactive({
   reportType: String(props.item?.reportType || props.reportType || 'LOST').toUpperCase(),
   itemName: props.item?.itemName || props.item?.name || '',
   description: props.item?.description || '',
+  verificationDetails: props.item?.verificationDetails || '',
   categoryId: props.item?.categoryId || props.item?.category?.categoryId || props.item?.category?.id || '',
   locationId: props.item?.locationId || props.item?.location?.locationId || props.item?.location?.id || '',
   incidentDate: props.item?.incidentDate || props.item?.date || new Date().toISOString().slice(0, 10),
@@ -47,6 +48,7 @@ function submit() {
   emit('submit', {
     itemName: form.itemName,
     description: form.description,
+    verificationDetails: form.verificationDetails,
     categoryId: form.categoryId,
     locationId: form.locationId || null,
     reportType: form.reportType,
@@ -130,15 +132,26 @@ function submit() {
       </label>
 
       <label class="item-form__field item-form__field--wide">
-        Description <span>*</span>
+        Public description <span>*</span>
         <textarea
           v-model.trim="form.description"
           required
           minlength="10"
           maxlength="1000"
           rows="4"
-          placeholder="Describe brand, color, distinguishing marks, or exact spot where it was lost or found."
+          placeholder="Give general details that help people recognize the report. Keep unique proof private below."
         />
+      </label>
+
+      <label class="item-form__field item-form__field--wide">
+        Private verification details <span class="optional">(optional)</span>
+        <textarea
+          v-model.trim="form.verificationDetails"
+          maxlength="1000"
+          rows="3"
+          placeholder="Unique marks, contents, serial number, exact place found, or another detail only the owner can confirm."
+        />
+        <small>Only you, officers, and admins can see this. An officer can compare it with a claimant’s answer and evidence.</small>
       </label>
 
       <label class="item-form__field item-form__field--wide">
@@ -148,7 +161,7 @@ function submit() {
           accept="image/png,image/jpeg,image/webp"
           @change="chooseImage"
         />
-        <small>Upload a photo reference. Avoid exposing sensitive numbers on IDs or cards.</small>
+        <small>Your photo is private to you, officers, and admins. Avoid uploading passwords or unnecessary personal data.</small>
       </label>
     </div>
 
@@ -174,7 +187,7 @@ function submit() {
 .item-form {
   max-width: 760px;
   padding: 28px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 8px;
   background: white;
 }
@@ -185,20 +198,20 @@ function submit() {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #829064;
+  color: #1672c6;
   font: 10px 'DM Mono', monospace;
   letter-spacing: 1px;
 }
 
 .item-form h2 {
   margin: 0;
-  color: #20332d;
+  color: #0f2744;
   font: 700 25px Manrope, sans-serif;
 }
 
 .item-form__header > p:last-child {
   margin: 8px 0 0;
-  color: #758078;
+  color: #5a6e85;
   font-size: 13px;
 }
 
@@ -208,9 +221,9 @@ function submit() {
   gap: 8px;
   margin-bottom: 20px;
   padding: 5px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 6px;
-  background: #f6f6f1;
+  background: #f1f5fb;
 }
 
 .type-switch button {
@@ -218,14 +231,14 @@ function submit() {
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #59655e;
+  color: #5a6e85;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .type-switch button.type-switch__active {
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
 }
 
@@ -238,7 +251,7 @@ function submit() {
 .item-form__field {
   display: grid;
   gap: 7px;
-  color: #34453b;
+  color: #1a3555;
   font-size: 12px;
   font-weight: 700;
 }
@@ -248,7 +261,7 @@ function submit() {
 }
 
 .item-form__field .optional {
-  color: #89918b;
+  color: #64788e;
   font-weight: 400;
 }
 
@@ -261,14 +274,14 @@ function submit() {
 .item-form textarea {
   width: 100%;
   padding: 11px;
-  border: 1px solid #e0e3da;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   background: #fff;
   font: 400 13px 'DM Sans', sans-serif;
 }
 
 .item-form small {
-  color: #849087;
+  color: #64788e;
   font-weight: 400;
   font-size: 11px;
 }
@@ -290,7 +303,7 @@ function submit() {
   padding: 11px 16px;
   border: 0;
   border-radius: 5px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -298,8 +311,8 @@ function submit() {
 }
 
 .item-form__actions .item-form__cancel {
-  background: #eef0e9;
-  color: #314239;
+  background: #eef3fa;
+  color: #173b63;
 }
 
 @media (max-width: 650px) {

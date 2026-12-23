@@ -27,8 +27,8 @@ function chooseProofFile(event) {
 
 function submitClaim() {
   emit('submit', {
-    reportId: props.item?.reportId ?? props.item?.id ?? null,
-    proofDescription: form.proofDescription.trim(),
+    reportPublicId: props.item?.publicId,
+    verificationAnswer: form.proofDescription.trim(),
     proofFile: proofFile.value,
   })
 }
@@ -100,22 +100,22 @@ function submitClaim() {
   gap: 16px;
   max-width: 560px;
   padding: 24px;
-  border: 1px solid #e7e7df;
+  border: 1px solid #dbe4f0;
   border-radius: 8px;
   background: #fff;
 }
-.claim-form h2 { margin: 0; font-size: 20px; color: #20332d; }
-.claim-form__item { margin: 0; color: #59655e; font-size: 13px; }
+.claim-form h2 { margin: 0; font-size: 20px; color: #0f2744; }
+.claim-form__item { margin: 0; color: #5a6e85; font-size: 13px; }
 .claim-form__claimant {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   padding: 12px;
   border-radius: 6px;
-  background: #f6f7f3;
+  background: #f1f5fb;
 }
-.claim-form__claimant small { display: block; color: #7c877e; font-size: 10px; }
-.claim-form__claimant strong { font-size: 12px; color: #20332d; }
+.claim-form__claimant small { display: block; color: #64788e; font-size: 10px; }
+.claim-form__claimant strong { font-size: 12px; color: #0f2744; }
 .claim-form__policy {
   margin: 0;
   padding: 10px 12px;
@@ -125,14 +125,14 @@ function submitClaim() {
   font-size: 12px;
   line-height: 1.5;
 }
-.claim-form label { display: grid; gap: 7px; font-size: 12px; font-weight: 700; color: #34453b; }
+.claim-form label { display: grid; gap: 7px; font-size: 12px; font-weight: 700; color: #1a3555; }
 .claim-form label > span { color: #a44337; }
-.claim-form label .optional { color: #89918b; font-weight: 400; }
+.claim-form label .optional { color: #64788e; font-weight: 400; }
 .claim-form input,
 .claim-form textarea {
   width: 100%;
   padding: 11px;
-  border: 1px solid #dfe2d9;
+  border: 1px solid #dbe4f0;
   border-radius: 5px;
   font: 400 13px 'DM Sans', sans-serif;
 }
@@ -143,11 +143,11 @@ function submitClaim() {
   padding: 10px 14px;
   border: 0;
   border-radius: 5px;
-  background: #315f4d;
+  background: #0a468c;
   color: #fff;
   font-weight: 700;
   cursor: pointer;
 }
-.claim-form button[type='button'] { background: #eef0e9; color: #314239; }
+.claim-form button[type='button'] { background: #eef3fa; color: #173b63; }
 .claim-form button:disabled { cursor: wait; opacity: .65; }
 </style>
