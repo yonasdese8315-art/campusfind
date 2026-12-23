@@ -11,6 +11,7 @@ const form = reactive({ email: registeredEmail, password: '' })
 const emailReadOnly = ref(true)
 const passwordReadOnly = ref(true)
 const passwordInput = ref(null)
+const showPassword = ref(false)
 
 function clearPasswordField() {
   form.password = ''
@@ -98,18 +99,36 @@ async function submit() {
 
           <div class="field-group">
             <label for="password">Password</label>
-            <input
-              id="password"
-              ref="passwordInput"
-              v-model="form.password"
-              type="password"
-              :readonly="passwordReadOnly"
-              @focus="passwordReadOnly = false"
-              autocomplete="off"
-              required
-              placeholder="Your password"
-              :disabled="auth.loading.value"
-            />
+            <div class="password-wrapper">
+              <input
+                id="password"
+                ref="passwordInput"
+                v-model="form.password"
+                :type="showPassword ? 'text' : 'password'"
+                :readonly="passwordReadOnly"
+                @focus="passwordReadOnly = false"
+                autocomplete="off"
+                required
+                placeholder="Your password"
+                :disabled="auth.loading.value"
+              />
+              <button
+                type="button"
+                class="toggle-password"
+                @click="showPassword = !showPassword"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                tabindex="-1"
+              >
+                <svg v-if="!showPassword" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="forgot-link-wrapper">
@@ -312,6 +331,41 @@ export default {
   color: #94a3b8;
   cursor: not-allowed;
   border-color: #e2e8f0;
+}
+
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper input {
+  padding-right: 48px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.toggle-password:hover {
+  color: var(--color-primary-600);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.toggle-password:active {
+  transform: translateY(-50%) scale(0.95);
 }
 
 .forgot-link-wrapper {
